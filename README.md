@@ -19,6 +19,9 @@ progress (demo data).
 | "Essayer avec un ticket exemple" | **Demo mode**: parses a typed transcript of the sample receipt; the UI says no image was read. |
 | Collective gauge: goal, base total, milestones | **Demo data**, labelled « Démo » everywhere. Edit `app/src/data/progress.ts` to plug in verified figures. |
 | Shared counter | Stores only confirmed amounts (millimes) in D1. Visitor-confirmed, not verified. |
+| "Suivez votre dinar" tracker + "Où va l'argent ?" explorer | **Demo**: a simulated weekly batch, its split (meals for families, school transport, school furniture, a new classroom, a new school bus) and invented unit costs, labelled « Démo ». All of it comes from one server function, `app/src/lib/api/trace.functions.ts` → `app/src/lib/allocation/demo.ts`. To show where donations really went, return the same `DonationTrace` shape (`app/src/lib/allocation/types.ts`) from the SOS database with `source: "sos"`; the demo badges disappear automatically. |
+| "Les projets que SOS mène en ce moment" | **Real figures** published on sosve.tn (project counters dated 01-02/12/2026), with links. Not live: update `app/src/data/sos-projects.ts` or fetch them from SOS later. |
+| Village map, photo gallery | Real: village dates/locations and photos from sosve.tn. Photos are displayed from sosve.tn (credited, not copied into this repo). The official Facebook feed is embedded only when the visitor asks for it. |
 | FAQ chatbot | **Demo**: predefined answers grounded in sosve.tn with source links; no AI service. |
 | SOS facts | Verbatim from https://www.sosve.tn/fr/ (`app/src/data/sos-facts.ts`, with URLs). |
 | SOS logo | Not supplied, so a clearly named placeholder (`LogoSlot` in `app/src/components/site/chrome.tsx`). |

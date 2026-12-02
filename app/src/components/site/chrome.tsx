@@ -1,5 +1,6 @@
 import { useLang } from "../../i18n/lang";
 import { SOURCES } from "../../data/sos-facts";
+import { IMPACT } from "../../i18n/impact-dict";
 
 /** Shown on every page: required by the hackathon rules. */
 export function PrototypeNotice() {
@@ -41,6 +42,7 @@ export function LogoSlot() {
 
 export function SiteHeader() {
   const { t, toggle, lang } = useLang();
+  const ti = IMPACT[lang];
   return (
     <header className="bg-sos-cyan text-sos-navy">
       <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
@@ -57,10 +59,13 @@ export function SiteHeader() {
               <a className="nav-link" href="#operation">{t.nav.operation}</a>
             </li>
             <li>
-              <a className="nav-link" href="#jauge">{t.nav.progress}</a>
+              <a className="nav-link" href="#argent">{ti.nav.money}</a>
             </li>
             <li>
-              <a className="nav-link" href="#sos">{t.nav.sos}</a>
+              <a className="nav-link" href="#projets">{ti.nav.projects}</a>
+            </li>
+            <li>
+              <a className="nav-link" href="#photos">{ti.nav.photos}</a>
             </li>
           </ul>
         </nav>

@@ -14,7 +14,7 @@
 // Amounts are in millimes (1 DT = 1000 millimes).
 // ─────────────────────────────────────────────────────────────────────────────
 
-export type MilestoneKey = "supplies" | "books" | "transport" | "bus";
+export type MilestoneKey = "meals" | "furniture" | "bus" | "classroom";
 
 export type Milestone = {
   key: MilestoneKey;
@@ -29,10 +29,10 @@ export const PROGRESS = {
   /** Demo amount already "collected" before visitors confirm anything here. */
   baseMillimes: 31_240_000,
   milestones: [
-    { key: "supplies", pct: 25 },
-    { key: "books", pct: 50 },
-    { key: "transport", pct: 75 },
-    { key: "bus", pct: 100 },
+    { key: "meals", pct: 25 },
+    { key: "furniture", pct: 50 },
+    { key: "bus", pct: 75 },
+    { key: "classroom", pct: 100 },
   ] satisfies Milestone[],
 };
 

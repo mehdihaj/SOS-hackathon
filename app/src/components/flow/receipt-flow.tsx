@@ -8,6 +8,8 @@ import type { OcrProgress } from "../../lib/receipt/ocr";
 import { SOS_QUOTES } from "../../data/sos-facts";
 import { CollectiveProgress } from "../progress/collective-progress";
 import { AmountEditor, HeartIcon, ReceiptArt, StepDots } from "./receipt-bits";
+import { DinarTracker } from "../impact/allocation";
+import type { DonationTrace } from "../../lib/allocation/types";
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
 
@@ -24,11 +26,13 @@ type Step =
 export type FlowProps = {
   totalMillimes: number;
   confirmedCount: number;
+  /** "Where did my dinar go" data (demo provider today, SOS database later). */
+  trace: DonationTrace;
   /** Persists the confirmed amount; resolves to true if the shared counter saved it. */
   onConfirm: (amountMillimes: number) => Promise<boolean>;
 };
 
-export function ReceiptFlow({ totalMillimes, confirmedCount, onConfirm }: FlowProps) {
+export function ReceiptFlow({ totalMillimes, confirmedCount, trace, onConfirm }: FlowProps) {
   const { t, lang } = useLang();
   const [step, setStep] = useState<Step>({ name: "welcome" });
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -312,6 +316,9 @@ export function ReceiptFlow({ totalMillimes, confirmedCount, onConfirm }: FlowPr
               <p className="mt-3 font-ui text-sm text-ink/70">{t.thanks.kept}</p>
               {!step.saved && <p className="mt-2 font-ui text-sm text-ink/70">{t.thanks.sharedFail}</p>}
             </div>
+          </div>
+          <div className="mt-8">
+            <DinarTracker trace={trace} amountMillimes={step.amount} />
           </div>
           <div className="mt-8">
             <CollectiveProgress

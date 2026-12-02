@@ -6,14 +6,20 @@ import { PROGRESS } from "../data/progress";
 import { ReceiptFlow } from "../components/flow/receipt-flow";
 import { CollectiveProgress } from "../components/progress/collective-progress";
 import { AboutSos, OperationExplainer } from "../components/sections/info-sections";
+import { getDonationTrace } from "../lib/api/trace.functions";
+import { MoneyExplorer } from "../components/impact/money-explorer";
+import { SosGallery, SosProjects, VillageMap } from "../components/sections/sos-live";
 
 export const Route = createFileRoute("/")({
-  loader: () => getCollective(),
+  loader: async () => {
+    const [collective, trace] = await Promise.all([getCollective(), getDonationTrace()]);
+    return { collective, trace };
+  },
   component: Index,
 });
 
 function Index() {
-  const initial = Route.useLoaderData();
+  const { collective: initial, trace } = Route.useLoaderData();
   const [collective, setCollective] = useState<CollectiveTotals>(initial);
   const totalMillimes = PROGRESS.baseMillimes + collective.confirmedMillimes;
 
@@ -43,13 +49,14 @@ function Index() {
           <ReceiptFlow
             totalMillimes={totalMillimes}
             confirmedCount={collective.confirmedCount}
+            trace={trace}
             onConfirm={onConfirm}
           />
         </div>
       </div>
 
       <div className="mx-auto max-w-6xl px-4">
-        <OperationExplainer />
+        <MoneyExplorer trace={trace} />
         <section id="jauge" aria-labelledby="jauge-title" className="section-block">
           <div className="gauge-card">
             <CollectiveProgress
@@ -59,6 +66,10 @@ function Index() {
             />
           </div>
         </section>
+        <OperationExplainer />
+        <SosProjects />
+        <VillageMap />
+        <SosGallery />
         <AboutSos />
       </div>
     </main>
