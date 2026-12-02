@@ -54,7 +54,7 @@ function toOwnAssetUrl(value: string | null | undefined): string | null {
 }
 
 // Social crawlers need an absolute og:image URL.
-const SITE_URL = "https://merci-ticket-sos.higgsfield.app";
+const SITE_URL = "https://merci-ticket-sos.mehdihaj.workers.dev";
 const absolute = (path: string) => (path.startsWith("/") ? `${SITE_URL}${path}` : path);
 
 const FONTS_HREF =

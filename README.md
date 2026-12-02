@@ -3,7 +3,9 @@
 **Prototype de hackathon — site non officiel.** Not the official site of SOS
 Villages d'Enfants Tunisie. It collects no donation and offers no payment.
 
-Live: https://merci-ticket-sos.higgsfield.app
+Live: https://merci-ticket-sos.mehdihaj.workers.dev
+
+Presentation: https://merci-ticket-sos.mehdihaj.workers.dev/presentation
 
 A visitor who already gave a « Don volontaire SOS » at a supermarket checkout
 photographs the receipt. The browser reads it, highlights the donation line(s)
