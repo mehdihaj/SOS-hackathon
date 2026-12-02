@@ -65,7 +65,7 @@ export const DINAR_FACTS = {
 
 export const SOS_QUOTES = {
   noChildAlone: { fr: "« Aucun enfant ne devrait grandir seul »", ar: "«لا ينبغي لأي طفل أن يكبر وحيدًا»" },
-  everyGesture: { fr: "« Chaque geste compte ! »", ar: "«كل مبادرة لها قيمتها!»" },
+  everyGesture: { fr: "« Chaque geste compte ! »", ar: "«كل مبادرة لها قيمتها!»" },
   source: SOURCES.home,
 };
 

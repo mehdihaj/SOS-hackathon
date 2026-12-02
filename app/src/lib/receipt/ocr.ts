@@ -12,7 +12,8 @@ export type OcrProgress = { phase: "loading" | "reading"; pct: number };
 /** A donation line's position on the photo, as fractions (0..1) of its width and height. */
 export type LineBox = { x: number; y: number; w: number; h: number };
 
-export type OcrOutcome = { result: ParseResult; boxes: LineBox[] };
+/** confidence: Tesseract mean word confidence, 0-100. */
+export type OcrOutcome = { result: ParseResult; boxes: LineBox[]; confidence: number };
 
 type OcrLine = { text: string; bbox: { x0: number; y0: number; x1: number; y1: number } };
 
@@ -150,7 +151,7 @@ export async function readReceipt(
         h: (l.bbox.y1 - l.bbox.y0) / H,
       }));
     onProgress({ phase: "reading", pct: 100 });
-    return { result, boxes };
+    return { result, boxes, confidence: typeof data.confidence === "number" ? data.confidence : 0 };
   } catch (err) {
     if (signal.aborted) throw new OcrCancelled();
     throw err;

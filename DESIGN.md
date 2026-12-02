@@ -1,6 +1,6 @@
 ---
 name: Ticket Merci
-description: The receipt becomes a thank-you. A warm, honest thank-you experience for SOS Villages d'Enfants Tunisie checkout donors.
+description: Le Timbre. Every checkout dinar becomes a postage stamp; a warm, honest thank-you for SOS Villages d'Enfants Tunisie donors.
 colors:
   sos-cyan: "#00AEEF"
   action-blue: "#0077CC"
@@ -92,7 +92,11 @@ components:
 
 ## Overview
 
-**Creative North Star: "The receipt becomes a thank-you"**
+**Creative North Star: "Le Timbre: every dinar becomes a stamp"**
+
+Current world (v2): perforated stamps (CSS radial-gradient holes), circular postmarks with Latin ring text, wavy cancellations, colour-blocked bands (cyan / navy / cloud / sky / white) opening on a perforated top edge, Cairo 900 at poster scale (display up to 5.9rem), Quicksand UI, mono only for printed values and dates (Cairo with no tracking in RTL). The intro sets the unmodified official SOS icon in a stamp. Rose is reserved for the donor's own stamp and hearts. Signature components: intro stamp, hero stamp, donor thank-you stamp, 100-cell collective sheet, postmark tracker, allocation stamps, airmail envelopes, map postmark pins, photo stamp sheet, postcard facts, throwable words. Motion: ease-out cubic-bezier(0.23,1,0.32,1), press scale 0.97, all movement removed under prefers-reduced-motion.
+
+Earlier receipt notes below remain valid for receipt surfaces:
 
 Everything starts from a crumpled thermal ticket. The system borrows the receipt's material (white paper, zig-zag torn edges, monospaced lines, a highlighter swept over the donation lines) and transforms it into something warm: a printed thank-you ticket with a heart, a collective gauge, a tracker for where the dinars go. The SOS charter (cyan header, action-blue pills, night-navy depth, Cairo and Quicksand) carries the family-centred voice; the paper carries the proof.
 

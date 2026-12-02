@@ -30,7 +30,7 @@ export async function drawStampPng(opts: {
   millimes: number;
   lang: Lang;
   date: string;
-  labels: { issue: string; merci: string; proto: string };
+  labels: { issue: string; merci: string; proto: string; wish?: string };
 }): Promise<Blob> {
   const W = 900;
   const H = 1120;
@@ -95,7 +95,7 @@ export async function drawStampPng(opts: {
     /* icon unavailable: the stamp still works without it */
   }
 
-  ctx.fillStyle = "#fff";
+  ctx.fillStyle = NAVY;
   ctx.font = '900 150px "Cairo", sans-serif';
   ctx.fillText(formatDT(opts.millimes, opts.lang), cx, m + p + 520);
 
@@ -108,6 +108,10 @@ export async function drawStampPng(opts: {
 
   ctx.font = '700 28px "Quicksand", "Cairo", sans-serif';
   ctx.fillText(opts.date, cx, m + p + 830);
+  if (opts.labels.wish) {
+    ctx.font = '700 30px "Cairo", sans-serif';
+    ctx.fillText(opts.labels.wish, cx, m + p + 880);
+  }
 
   // Postmark ring
   ctx.strokeStyle = "rgba(14,8,104,0.85)";

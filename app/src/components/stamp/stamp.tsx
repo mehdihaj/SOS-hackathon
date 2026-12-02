@@ -47,9 +47,9 @@ export function Postmark({
         </defs>
         <circle cx="100" cy="100" r="96" fill="none" stroke="currentColor" strokeWidth="3" />
         <circle cx="100" cy="100" r="56" fill="none" stroke="currentColor" strokeWidth="2.5" />
-        <text fontSize="15.5" fontWeight="700" letterSpacing="2.2" fill="currentColor">
-          <textPath href={`#pm-${id}`} startOffset="0">
-            {text.repeat(Math.max(1, Math.ceil(64 / text.length)))}
+        <text fontSize="15.5" fontWeight="700" fill="currentColor" direction="ltr">
+          <textPath href={`#pm-${id}`} startOffset="0" textLength="458" lengthAdjust="spacing">
+            {text.length < 26 ? text + text : text}
           </textPath>
         </text>
       </svg>

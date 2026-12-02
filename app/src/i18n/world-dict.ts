@@ -7,7 +7,7 @@ const fr = {
   intro: {
     org: "SOS Villages d'Enfants Tunisie",
     presents: "présente un prototype de hackathon",
-    ring: "SOS VILLAGES D'ENFANTS TUNISIE · قرى الأطفال SOS تونس · ",
+    ring: "SOS VILLAGES D'ENFANTS TUNISIE · ",
     skip: "Passer l'intro",
     hint: "Touchez le timbre",
     logoAlt: "Logo officiel de SOS Villages d'Enfants Tunisie",
@@ -19,7 +19,7 @@ const fr = {
   hero: {
     title: "Votre ticket devient un merci.",
     lead: "Vous avez dit oui au dinar SOS à la caisse ? Photographiez votre ticket : il devient un timbre de remerciement.",
-    ring: "1 DINAR · UN MERCI · دينار واحد · شكرا · ",
+    ring: "1 DINAR · UN MERCI · ",
     again: (amount: string) => `Revoir mon timbre de ${amount}`,
   },
   scan: {
@@ -31,6 +31,26 @@ const fr = {
     demoLead: "Mode démo : aucune photo n'a été lue. Voici ce que donne la lecture de ce ticket type.",
     rawToggle: "Voir le texte lu",
     lookFor: "Cherchez une ligne comme celle-ci, juste au-dessus du total :",
+  },
+  duplicate: {
+    title: "Ce ticket a déjà été scanné",
+    body: "Cette photo a déjà servi à confirmer un don sur cet appareil. Chaque ticket ne compte qu'une fois : merci de scanner un autre ticket.",
+    other: "Choisir un autre ticket",
+  },
+  unclear: {
+    title: "La photo n'est pas assez nette",
+    body: "Nous n'arrivons pas à lire les lignes « DON VOLONTAI » avec certitude. Reprenez une photo plus nette ou relisez la même.",
+    tips: ["Ticket bien à plat, sans pli", "Plus de lumière, sans reflet", "Téléphone droit, lignes du don bien cadrées"],
+    retake: "Reprendre une photo plus nette",
+    rescan: "Relire la même photo",
+    manual: "Saisir le montant moi-même",
+  },
+  wish: {
+    title: "Et si vous choisissiez ?",
+    lead: "Dites-nous où vous aimeriez que vos dinars aillent. C'est un vœu : SOS décide de l'affectation réelle.",
+    demo: "Démo : votre vœu n'est pas enregistré et ne change pas l'affectation.",
+    chosen: "Votre vœu",
+    on: (what: string) => `Votre vœu : ${what}`,
   },
   stamp: {
     issue: "ÉMISSION MERCI",
@@ -161,7 +181,7 @@ const ar: WorldDict = {
   intro: {
     org: "قرى الأطفال SOS تونس",
     presents: "تقدّم نموذجًا أوليًا لهاكاثون",
-    ring: "قرى الأطفال SOS تونس · SOS VILLAGES D'ENFANTS TUNISIE · ",
+    ring: "SOS VILLAGES D'ENFANTS TUNISIE · ",
     skip: "تخطّي المقدّمة",
     hint: "المس الطابع",
     logoAlt: "الشعار الرسمي لقرى الأطفال SOS تونس",
@@ -173,7 +193,7 @@ const ar: WorldDict = {
   hero: {
     title: "تذكرتك تتحوّل إلى شكر.",
     lead: "قلت نعم لدينار SOS عند الصندوق؟ صوّر تذكرتك: تتحوّل إلى طابع شكر.",
-    ring: "دينار واحد · شكرا · 1 DINAR · UN MERCI · ",
+    ring: "1 DINAR · UN MERCI · ",
     again: (amount: string) => `إعادة رؤية طابعي بقيمة ${amount}`,
   },
   scan: {
@@ -186,11 +206,31 @@ const ar: WorldDict = {
     rawToggle: "عرض النص المقروء",
     lookFor: "ابحث عن سطر مثل هذا، فوق المجموع مباشرة:",
   },
+  duplicate: {
+    title: "تمّ مسح هذه التذكرة من قبل",
+    body: "استُعملت هذه الصورة لتأكيد تبرّع على هذا الجهاز. كل تذكرة تُحتسب مرة واحدة: يُرجى مسح تذكرة أخرى.",
+    other: "اختيار تذكرة أخرى",
+  },
+  unclear: {
+    title: "الصورة غير واضحة بما يكفي",
+    body: "لا نستطيع قراءة أسطر «DON VOLONTAI» بثقة. التقط صورة أوضح أو أعد قراءة الصورة نفسها.",
+    tips: ["التذكرة مسطّحة ودون طيّات", "إضاءة أكثر ودون انعكاس", "الهاتف مستقيم وأسطر التبرّع ظاهرة"],
+    retake: "التقاط صورة أوضح",
+    rescan: "إعادة قراءة الصورة نفسها",
+    manual: "إدخال المبلغ بنفسي",
+  },
+  wish: {
+    title: "وماذا لو اخترت أنت؟",
+    lead: "قل لنا أين تحبّ أن تذهب دنانيرك. إنها أمنية: SOS هي التي تقرّر التوزيع الفعلي.",
+    demo: "تجريبي: أمنيتك لا تُحفظ ولا تغيّر التوزيع.",
+    chosen: "أمنيتك",
+    on: (what: string) => `أمنيتك: ${what}`,
+  },
   stamp: {
     issue: "إصدار الشكر",
     value: "القيمة",
     merci: "شكرا",
-    postmark: (date: string) => `شكرا · ${date} · قرى الأطفال SOS تونس · `,
+    postmark: (date: string) => `MERCI · ${date} · SOS VILLAGES D'ENFANTS TUNISIE · `,
     proto: "نموذج أولي غير رسمي",
     alt: (amount: string) => `طابع شكرك: ${amount}، مختوم «شكرا» بتاريخ اليوم.`,
   },

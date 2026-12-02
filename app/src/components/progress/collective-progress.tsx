@@ -48,8 +48,8 @@ export function CollectiveSheet({ totalMillimes, beforeMillimes, addedMillimes, 
             <small>%</small>
           </span>
           {addedMillimes ? (
-            <span className="you-flag" dir="auto">
-              {w.sheet.you(formatDT(addedMillimes, lang))}
+            <span className="you-flag">
+              <bdi>{w.sheet.you(formatDT(addedMillimes, lang))}</bdi>
             </span>
           ) : null}
         </div>

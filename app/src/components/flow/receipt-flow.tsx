@@ -12,6 +12,17 @@ import type { DonationTrace } from "../../lib/allocation/types";
 import { CollectiveSheet } from "../progress/collective-progress";
 import { DinarTracker } from "../impact/allocation";
 import { AmountEditor, CameraIcon, HeroStamp, ShieldIcon, StepDots, ThankYouStamp } from "./receipt-bits";
+import { alreadyScanned, fingerprint, rememberScanned } from "../../lib/receipt/fingerprint";
+import { StampIcon, type StampIconName } from "../stamp/stamp";
+import type { AllocationKey } from "../../lib/allocation/types";
+
+const WISHES: { key: AllocationKey; icon: StampIconName }[] = [
+  { key: "meals", icon: "bowl" },
+  { key: "supplies", icon: "pencil" },
+  { key: "furniture", icon: "desk" },
+  { key: "bus", icon: "bus" },
+  { key: "classroom", icon: "house" },
+];
 
 const MAX_FILE_BYTES = 15 * 1024 * 1024;
 const LAST_KEY = "ticket-merci-last"; // sessionStorage: { amount, lines } only
@@ -24,6 +35,8 @@ type Step =
   | { name: "scanning" }
   | { name: "found"; result: ParseResult; boxes: LineBox[] }
   | { name: "scan_error"; kind: "decode" | "failed" }
+  | { name: "duplicate" }
+  | { name: "unclear" }
   | { name: "review"; result: ParseResult; source: Source; amount: number; corrected: boolean; editing: boolean }
   | { name: "thanks"; amount: number; lineCount: number; saved: boolean; replay: boolean };
 
@@ -49,6 +62,7 @@ export function ReceiptFlow({ totalMillimes, confirmedCount, trace, onConfirm }:
   const [last, setLast] = useState<{ amount: number; lines: number } | null>(null);
   const [before, setBefore] = useState(totalMillimes);
   const fileRef = useRef<Blob | null>(null);
+  const fpRef = useRef<string | null>(null); // fingerprint of the current photo (never the photo)
   const abortRef = useRef<AbortController | null>(null);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const sectionRef = useRef<HTMLElement | null>(null);
@@ -89,11 +103,17 @@ export function ReceiptFlow({ totalMillimes, confirmedCount, trace, onConfirm }:
   useEffect(() => () => abortRef.current?.abort(), []);
   useEffect(() => () => discardImage(), [discardImage]);
 
-  function takeFile(file: File | undefined | null) {
+  async function takeFile(file: File | undefined | null) {
     if (!file) return;
     if (!file.type.startsWith("image/")) return setStep({ name: "capture", error: "type" });
     if (file.size > MAX_FILE_BYTES) return setStep({ name: "capture", error: "size" });
     discardImage();
+    const fp = await fingerprint(file);
+    if (alreadyScanned(fp)) {
+      fpRef.current = null;
+      return setStep({ name: "duplicate" });
+    }
+    fpRef.current = fp;
     fileRef.current = file;
     setPreviewUrl(URL.createObjectURL(file));
     setStep({ name: "capture" });
@@ -109,8 +129,13 @@ export function ReceiptFlow({ totalMillimes, confirmedCount, trace, onConfirm }:
     try {
       const { readReceipt, ImageDecodeError } = await import("../../lib/receipt/ocr");
       try {
-        const { result, boxes } = await readReceipt(file, setProgress, controller.signal);
+        const { result, boxes, confidence } = await readReceipt(file, setProgress, controller.signal);
         if (controller.signal.aborted) return;
+        // Unreadable photo: ask for a clearer one (or a re-read) instead of guessing.
+        if (result.status === "not_found" || (result.status === "uncertain" && confidence < 60)) {
+          setStep({ name: "unclear" });
+          return;
+        }
         const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         if (boxes.length > 0 && !reduced) {
           // Show the detected lines on the photo before moving on.
@@ -152,8 +177,10 @@ export function ReceiptFlow({ totalMillimes, confirmedCount, trace, onConfirm }:
     });
   }
 
-  async function confirm(amount: number, lineCount: number) {
+  async function confirm(amount: number, lineCount: number, fromPhoto: boolean) {
     if (confirming || amount <= 0) return;
+    if (fromPhoto) rememberScanned(fpRef.current);
+    fpRef.current = null;
     setConfirming(true);
     setBefore(totalMillimes);
     let saved = false;
@@ -337,6 +364,56 @@ export function ReceiptFlow({ totalMillimes, confirmedCount, trace, onConfirm }:
             </div>
           )}
 
+          {step.name === "duplicate" && (
+            <div className="sheet-card">
+              <StepDots current={0} />
+              <p className="duplicate-mark" aria-hidden="true">
+                <StampIcon name="receipt" />
+              </p>
+              <h2 id="flow-heading" {...headingProps} className="step-title">
+                {w.duplicate.title}
+              </h2>
+              <p className="step-lead">{w.duplicate.body}</p>
+              <div className="action-row">
+                <FilePickButton label={w.duplicate.other} onFile={takeFile} variant="primary" />
+                <button type="button" className="text-link" onClick={() => setStep({ name: "welcome" })}>
+                  {t.capture.back}
+                </button>
+              </div>
+            </div>
+          )}
+
+          {step.name === "unclear" && (
+            <div className="sheet-card">
+              <StepDots current={1} />
+              <h2 id="flow-heading" {...headingProps} className="step-title">
+                {w.unclear.title}
+              </h2>
+              <p className="step-lead">{w.unclear.body}</p>
+              {previewUrl && (
+                <div className="mt-5 unclear-photo">
+                  <PhotoFrame url={previewUrl} alt={t.capture.previewAlt} />
+                </div>
+              )}
+              <ul className="unclear-tips">
+                {w.unclear.tips.map((tip) => (
+                  <li key={tip}>{tip}</li>
+                ))}
+              </ul>
+              <div className="action-row">
+                <FilePickButton label={w.unclear.retake} onFile={takeFile} variant="primary" />
+                {fileRef.current && (
+                  <button type="button" className="pill pill--ghost" onClick={startScan}>
+                    {w.unclear.rescan}
+                  </button>
+                )}
+                <button type="button" className="text-link" onClick={manualEntry}>
+                  {w.unclear.manual}
+                </button>
+              </div>
+            </div>
+          )}
+
           {step.name === "review" && (
             <ReviewScreen
               step={step}
@@ -344,7 +421,7 @@ export function ReceiptFlow({ totalMillimes, confirmedCount, trace, onConfirm }:
               confirming={confirming}
               onEdit={(editing) => setStep({ ...step, editing })}
               onSave={(amount) => setStep({ ...step, amount, corrected: true, editing: false })}
-              onConfirm={() => confirm(step.amount, step.corrected || step.source === "manual" ? 0 : step.result.lines.length)}
+              onConfirm={() => confirm(step.amount, step.corrected || step.source === "manual" ? 0 : step.result.lines.length, step.source === "ocr")}
               onRetake={restart}
             />
           )}
@@ -393,6 +470,9 @@ function ThanksScreen({
   const w = useWorld();
   const [tracking, setTracking] = useState(false);
   const [kept, setKept] = useState(false);
+  const [wish, setWish] = useState<AllocationKey | null>(null);
+  const wishItem = WISHES.find((x) => x.key === wish);
+  const wishLabel = wishItem ? w.alloc.labels[wishItem.key] : null;
   const trackerRef = useRef<HTMLDivElement | null>(null);
   const date = todayLabel();
   const tier = amount <= 1000 ? "one" : amount < 5000 ? "few" : amount < 10000 ? "many" : "big";
@@ -407,7 +487,7 @@ function ThanksScreen({
         millimes: amount,
         lang,
         date,
-        labels: { issue: w.stamp.issue, merci: w.stamp.merci, proto: w.stamp.proto },
+        labels: { issue: w.stamp.issue, merci: w.stamp.merci, proto: w.stamp.proto, wish: wishLabel ? w.wish.on(wishLabel) : undefined },
       });
       await shareOrDownload(blob, `timbre-merci-${formatReceipt(amount)}DT.png`);
       setKept(true);
@@ -419,7 +499,7 @@ function ThanksScreen({
   return (
     <div className="thanks">
       <div className="thanks__grid">
-        <ThankYouStamp amount={amount} date={date} />
+        <ThankYouStamp amount={amount} date={date} wish={wishItem && wishLabel ? { label: wishLabel, icon: wishItem.icon } : undefined} />
         <div className="thanks__copy">
           <StepDots current={2} />
           <h2 id="flow-heading" ref={headingRef} tabIndex={-1} className="display display--peak">
@@ -432,6 +512,30 @@ function ThanksScreen({
               {SOS_QUOTES.everyGesture[lang]}
             </a>
           </p>
+          <div className="wish" role="group" aria-labelledby="wish-title">
+            <p id="wish-title" className="wish__title">
+              {w.wish.title}
+            </p>
+            <p className="wish__lead">{w.wish.lead}</p>
+            <div className="wish__options">
+              {WISHES.map((o) => (
+                <button
+                  key={o.key}
+                  type="button"
+                  className={wish === o.key ? "wish-chip is-on" : "wish-chip"}
+                  aria-pressed={wish === o.key}
+                  onClick={() => setWish(o.key)}
+                >
+                  <StampIcon name={o.icon} />
+                  {w.alloc.labels[o.key]}
+                </button>
+              ))}
+            </div>
+            <p className="wish__demo" aria-live="polite">
+              {wishLabel ? `${w.wish.on(wishLabel)} · ` : ""}
+              {w.wish.demo}
+            </p>
+          </div>
           <div className="action-row">
             <button
               type="button"
@@ -621,8 +725,22 @@ function ReviewScreen({
 function PhotoFrame({ url, alt, scanning = false, boxes = [] }: { url: string; alt: string; scanning?: boolean; boxes?: LineBox[] }) {
   return (
     <div className="photo-frame">
-      <div className="photo-frame__inner">
+      <div className={boxes.length ? "photo-frame__inner is-masked" : "photo-frame__inner"}>
         <img src={url} alt={alt} className="photo-frame__img" />
+        {/* Only the donation lines stay sharp: store, cashier, ticket number
+            and other purchases are blurred out. */}
+        {boxes.map((b, i) => (
+          <img
+            key={`sharp-${i}`}
+            src={url}
+            alt=""
+            aria-hidden="true"
+            className="photo-frame__sharp"
+            style={{
+              clipPath: `inset(${Math.max(0, (b.y - 0.006) * 100)}% ${Math.max(0, (1 - b.x - b.w - 0.012) * 100)}% ${Math.max(0, (1 - b.y - b.h - 0.006) * 100)}% ${Math.max(0, (b.x - 0.012) * 100)}%)`,
+            }}
+          />
+        ))}
         {scanning && <span className="scan-beam" aria-hidden="true" />}
         {boxes.map((b, i) => (
           <span

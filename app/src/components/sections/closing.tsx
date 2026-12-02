@@ -192,6 +192,7 @@ export function Closing() {
               wordRefs.current[i] = el;
             }}
             className={`word word--${i % 4}`}
+            dir="auto"
             aria-hidden="true"
           >
             {word}

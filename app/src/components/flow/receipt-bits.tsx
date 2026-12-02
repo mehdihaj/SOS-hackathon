@@ -3,7 +3,7 @@ import { useState, type FormEvent } from "react";
 import { useLang, useWorld } from "../../i18n/lang";
 import { MAX_CONFIRMABLE_MILLIMES, formatDT, parseAmountInput, toInputValue } from "../../lib/money";
 import { useTilt } from "../../lib/motion";
-import { Postmark, StampIcon } from "../stamp/stamp";
+import { Postmark, StampIcon, type StampIconName } from "../stamp/stamp";
 
 /** Welcome object: a stamp printed from a receipt line, tilting with the pointer. */
 export function HeroStamp() {
@@ -16,6 +16,7 @@ export function HeroStamp() {
         <div className="stamp stamp--paper hero-stamp">
           <div className="stamp__field hero-stamp__field">
             <span className="hero-stamp__issue">{w.stamp.issue}</span>
+            <img src="/brand/sos-icon.png" alt="" width={952} height={768} className="hero-stamp__logo" />
             <p className="hero-stamp__line" dir="ltr">
               <span>1 DON VOLONTAI</span>
               <span>1.000</span>
@@ -35,7 +36,7 @@ export function HeroStamp() {
 }
 
 /** The donor's commemorative stamp, postmarked with today's date. */
-export function ThankYouStamp({ amount, date }: { amount: number; date: string }) {
+export function ThankYouStamp({ amount, date, wish }: { amount: number; date: string; wish?: { label: string; icon: StampIconName } }) {
   const { lang } = useLang();
   const w = useWorld();
   return (
@@ -56,12 +57,18 @@ export function ThankYouStamp({ amount, date }: { amount: number; date: string }
               </span>
             </span>
             <span className="merci-stamp__merci">{w.stamp.merci}</span>
+            {wish && (
+              <span className="merci-stamp__wish" key={wish.label}>
+                <StampIcon name={wish.icon} />
+                {wish.label}
+              </span>
+            )}
             <span className="merci-stamp__proto">{w.stamp.proto}</span>
           </div>
         </div>
       </div>
       <div className="merci-stamp__mark">
-        <Postmark text={w.stamp.postmark(date)} wavy size={150} center={<span className="merci-stamp__date" dir="ltr">{date}</span>} />
+        <Postmark text={w.stamp.postmark(date)} wavy size={150} />
       </div>
     </figure>
   );

@@ -15,7 +15,7 @@ const MAX_HOLD_MS = 7000;
  */
 export function SosIntro() {
   const w = useWorld();
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [phase, setPhase] = useState<"ssr" | "live" | "leaving" | "gone">("ssr");
   const stampRef = useRef<HTMLDivElement | null>(null);
   const markRef = useRef<HTMLDivElement | null>(null);
@@ -47,7 +47,7 @@ export function SosIntro() {
     };
     timer = window.setTimeout(tick, 400);
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" || e.key === "Enter" || e.key === " ") leave();
+      if (e.key === "Escape" || e.key === "Enter" || e.key === " " || e.key === "Tab") leave();
     };
     window.addEventListener("keydown", onKey);
     return () => {
@@ -107,7 +107,10 @@ export function SosIntro() {
   if (phase === "gone") return null;
   // Letters rise one by one, but words never break in the middle.
   let n = 0;
-  const words = w.intro.org.split(" ").map((word) => Array.from(word).map((ch) => ({ ch, i: n++ })));
+  // Arabic letters must stay joined: animate whole words there.
+  const words = w.intro.org
+    .split(" ")
+    .map((word) => (lang === "ar" ? [{ ch: word, i: n++ }] : Array.from(word).map((ch) => ({ ch, i: n++ }))));
 
   return (
     <div
@@ -123,7 +126,7 @@ export function SosIntro() {
             <div className="stamp stamp--paper intro__stamp-frame">
               <div className="stamp__field intro__stamp-field">
                 <img src={LOGO_ICON} alt="" width={952} height={768} className="intro__logo" draggable={false} />
-                <span className="intro__value">1 DT</span>
+                <span className="intro__value" dir="ltr">1 DT</span>
               </div>
             </div>
           </div>

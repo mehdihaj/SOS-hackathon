@@ -50,8 +50,7 @@ export function OperationExplainer() {
 
       <figure className="why">
         <div className="why__inner">
-          <Postmark text="ÉCOLE · مدرسة · ÉCOLE · مدرسة · " spin size={120} className="why__mark" />
-          <h3 className="why__title">{w.operation.why}</h3>
+          <Postmark text="ÉCOLE · SCOLARITÉ · ÉCOLE · SCOLARITÉ · " spin size={120} className="why__mark" />
           <blockquote className="why__quote">{DINAR_FACTS.dropout[lang]}</blockquote>
           <figcaption>
             <a href={DINAR_FACTS.source} target="_blank" rel="noopener noreferrer" className="source-link source-link--light">
