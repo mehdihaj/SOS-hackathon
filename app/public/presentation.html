@@ -519,6 +519,48 @@
       pointer-events: auto;
     }
 
+    /* Closing-slide demo video: fills the open 3D space beside the card */
+    .video-stage {
+      position: fixed;
+      top: 64px;
+      bottom: 96px;
+      inset-inline-start: calc(48px + 430px + 40px);
+      inset-inline-end: 48px;
+      z-index: 11;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transform: translateY(10px);
+      transition: opacity 0.38s var(--ease-out), transform 0.38s var(--ease-out), visibility 0s linear 0.38s;
+    }
+
+    body.show-video .video-stage {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: none;
+      transition: opacity 0.38s var(--ease-out), transform 0.38s var(--ease-out), visibility 0s;
+    }
+
+    .video-stage video {
+      display: block;
+      width: 100%;
+      max-height: 100%;
+      aspect-ratio: 16 / 9;
+      object-fit: contain;
+      background: #000;
+      border-radius: 20px;
+      border: 1.5px solid rgba(0, 174, 239, 0.32);
+      box-shadow: 0 24px 56px -20px rgba(0, 0, 0, 0.55);
+    }
+
+    body.show-video .hint-pill {
+      display: none;
+    }
+
     /* ==========================================================================
        6. RESPONSIVE MOBILE LAYOUT
        ========================================================================== */
@@ -539,6 +581,11 @@
       }
       .dots, .slide-counter {
         display: none;
+      }
+      .video-stage {
+        top: 118px;
+        bottom: calc(50vh + 96px);
+        inset-inline: 14px;
       }
     }
   </style>
@@ -675,6 +722,15 @@
 
     </div>
   </main>
+
+  <!-- CLOSING-SLIDE DEMO VIDEO -->
+  <div class="video-stage" id="videoStage">
+    <video id="demoVideo" controls playsinline preload="metadata"
+      poster="presentation-assets/ticket-merci-demo-poster.jpg"
+      aria-label="Ticket Merci demo video">
+      <source src="presentation-assets/ticket-merci-demo.mp4" type="video/mp4" />
+    </video>
+  </div>
 
   <!-- SUBTLE 3D INTERACTION HINT -->
   <div class="hint-pill" data-i18n="hint">Drag to rotate 3D • Arrows / 1–9</div>
@@ -1509,6 +1565,7 @@
     /* ==========================================================================
        5. INTERACTIVE STATE HANDLERS (SLIDES, SAFEGUARDS, CAUSES, TRACKER, I18N)
        ========================================================================== */
+    const demoVideo = document.getElementById('demoVideo');
     const slideContents = Array.from(document.querySelectorAll('.slide-content'));
     const dotBtns = Array.from(document.querySelectorAll('.dot'));
     const prevBtn = document.getElementById('prevBtn');
@@ -1600,6 +1657,10 @@
       else if (currentSlide === 6 || currentSlide === 8) document.body.classList.add('theme-dark');
       else document.body.classList.add('theme-cloud');
 
+      const onVideoSlide = currentSlide === totalSlides - 1;
+      document.body.classList.toggle('show-video', onVideoSlide);
+      if (!onVideoSlide && !demoVideo.paused) demoVideo.pause();
+
       targetBgColor.setHex(slideBgHex[currentSlide]);
       notesDrawer.textContent = i18n[currentLang].notes[currentSlide];
       updateCameraTargets();
@@ -1621,6 +1682,8 @@
     });
 
     document.addEventListener('keydown', (e) => {
+      // Let the video's own controls handle keys while it is focused
+      if (e.target === demoVideo) return;
       if (e.key === 'ArrowRight' || e.key === ' ') goToSlide(currentSlide + 1);
       else if (e.key === 'ArrowLeft') goToSlide(currentSlide - 1);
       else if (e.key >= '1' && e.key <= '9') goToSlide(parseInt(e.key, 10) - 1);
