@@ -1,7 +1,7 @@
 {
-  "og_title": null,
-  "og_description": null,
-  "og_image_url": null,
-  "favicon_url": null,
+  "og_title": "Ticket Merci",
+  "og_description": "Prototype de hackathon non officiel : photographiez votre ticket, retrouvez votre Don volontaire SOS et voyez l'effort collectif (démo).",
+  "og_image_url": "/assets/og-ticket-merci.jpg",
+  "favicon_url": "/favicon.svg",
   "og_video_url": null
 }

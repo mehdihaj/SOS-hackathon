@@ -20,6 +20,7 @@
 @import "./components/icon-tile/icon-tile.css";
 
 @import "tw-animate-css";
+@import "./site.css";
 
 @custom-variant dark (&:where([data-theme="default-dark"], [data-theme="default-dark"] *));
 
@@ -93,21 +94,3 @@
   --radius: 0.625rem;
 }
 
-@layer base {
-  html {
-    background-color: var(--hf-color-background-primary);
-    color: var(--hf-color-text-primary);
-    color-scheme: dark;
-  }
-
-  body {
-    min-height: 100vh;
-    background-color: var(--hf-color-background-primary);
-    color: var(--hf-color-text-primary);
-    font-family: var(--hf-type-family-secondary);
-  }
-
-  * {
-    border-color: var(--hf-color-border-default);
-  }
-}

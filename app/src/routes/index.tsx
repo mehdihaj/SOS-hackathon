@@ -1,28 +1,66 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { useState } from "react";
+
+import { addConfirmedAmount, getCollective, type CollectiveTotals } from "../lib/api/collective.functions";
+import { PROGRESS } from "../data/progress";
+import { ReceiptFlow } from "../components/flow/receipt-flow";
+import { CollectiveProgress } from "../components/progress/collective-progress";
+import { AboutSos, OperationExplainer } from "../components/sections/info-sections";
 
 export const Route = createFileRoute("/")({
-  // No title/description here on purpose: the home page inherits the app's
-  // editable page metadata from the root route (set via the marketplace meta
-  // API — title/favicon/og), so a shared link to "/" shows the owner's values.
-  // Add a `head` here only to give a SPECIFIC page its own title/description
-  // (a deeper route's head overrides the root's for that page).
+  loader: () => getCollective(),
   component: Index,
 });
 
-// Replace this placeholder. Routes are server-rendered — keep render SSR-safe
-// (no window/document at module top level or during render). See ./README.md.
 function Index() {
+  const initial = Route.useLoaderData();
+  const [collective, setCollective] = useState<CollectiveTotals>(initial);
+  const totalMillimes = PROGRESS.baseMillimes + collective.confirmedMillimes;
+
+  async function onConfirm(amountMillimes: number): Promise<boolean> {
+    try {
+      const r = await addConfirmedAmount({ data: { amountMillimes } });
+      if (r.saved) {
+        setCollective({ confirmedMillimes: r.confirmedMillimes, confirmedCount: r.confirmedCount, live: true });
+        return true;
+      }
+    } catch (err) {
+      console.error(err);
+    }
+    // Shared counter unavailable: still reflect the gesture on this page.
+    setCollective((c) => ({
+      ...c,
+      confirmedMillimes: c.confirmedMillimes + amountMillimes,
+      confirmedCount: c.confirmedCount + 1,
+    }));
+    return false;
+  }
+
   return (
-    <div
-      data-higgsfield-blank-page-placeholder="REMOVE_THIS"
-      className="flex min-h-screen flex-col items-center justify-center gap-3 px-6 text-center"
-    >
-      <h1 className="text-2xl font-semibold tracking-tight">
-        Your website will live here.
-      </h1>
-      <p className="text-base text-gray-500">
-        Ask Higgsfield Supercomputer to build it.
-      </p>
-    </div>
+    <main id="main" tabIndex={-1} className="outline-none">
+      <div className="hero-band">
+        <div className="mx-auto max-w-6xl px-4 py-8 md:py-14">
+          <ReceiptFlow
+            totalMillimes={totalMillimes}
+            confirmedCount={collective.confirmedCount}
+            onConfirm={onConfirm}
+          />
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-6xl px-4">
+        <OperationExplainer />
+        <section id="jauge" aria-labelledby="jauge-title" className="section-block">
+          <div className="gauge-card">
+            <CollectiveProgress
+              totalMillimes={totalMillimes}
+              confirmedCount={collective.confirmedCount}
+              headingId="jauge-title"
+            />
+          </div>
+        </section>
+        <AboutSos />
+      </div>
+    </main>
   );
 }

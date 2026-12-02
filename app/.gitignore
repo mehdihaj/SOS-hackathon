@@ -30,3 +30,6 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Local Workers config with a D1 binding (see README)
+wrangler.local.jsonc
