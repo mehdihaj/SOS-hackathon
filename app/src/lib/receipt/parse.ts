@@ -196,3 +196,8 @@ export function parseReceiptText(text: string): ParseResult {
 
   return { lines, totalMillimes, status };
 }
+
+/** True when one OCR line, on its own, is a donation line (used to locate it on the photo). */
+export function isDonationLineText(line: string): boolean {
+  return parseReceiptText(line).lines.length > 0;
+}

@@ -4,7 +4,7 @@
 // lib/api/trace.functions.ts with `source: "sos"`. The UI already reads only
 // this contract and shows "Démo" badges whenever `source === "demo"`.
 
-export type AllocationKey = "meals" | "transport" | "furniture" | "classroom" | "bus";
+export type AllocationKey = "meals" | "supplies" | "furniture" | "bus" | "classroom";
 
 export type Allocation = {
   key: AllocationKey;
@@ -25,7 +25,8 @@ export type TraceStepKey = "received" | "transferred" | "pooled" | "allocated" |
 
 export type TraceStep = {
   key: TraceStepKey;
-  status: "done" | "pending";
+  /** done: happened; planned: expected date (demo); pending: waiting for SOS data. */
+  status: "done" | "planned" | "pending";
   /** ISO date (YYYY-MM-DD) or null when not reached yet. */
   date: string | null;
 };

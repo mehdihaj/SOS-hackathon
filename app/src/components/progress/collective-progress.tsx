@@ -1,151 +1,148 @@
-import { useEffect, useState } from "react";
+import { useRef } from "react";
 
-import { useLang } from "../../i18n/lang";
-import { formatDT, formatDTRounded } from "../../lib/money";
+import { useLang, useWorld } from "../../i18n/lang";
+import { IMPACT } from "../../i18n/impact-dict";
+import { formatDT, formatDTRounded, formatNumber } from "../../lib/money";
+import { useCountUp, useInViewOnce } from "../../lib/motion";
 import { PROGRESS, progressPercent } from "../../data/progress";
 
 type Props = {
   /** Demo base + amounts confirmed on this prototype, in millimes. */
   totalMillimes: number;
-  confirmedCount: number;
-  /** Amount just confirmed by this visitor, shown as "+x added". */
+  /** Total before this visitor's confirmation (animates the difference). */
+  beforeMillimes?: number;
   addedMillimes?: number;
+  confirmedCount: number;
   compact?: boolean;
   headingId?: string;
 };
 
-function usePrefersReducedMotion() {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setReduced(mq.matches);
-    const on = () => setReduced(mq.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, []);
-  return reduced;
-}
-
-/** Counts up from 0 to `target` once mounted (skipped with reduced motion). */
-function useCountUp(target: number, reduced: boolean) {
-  const [value, setValue] = useState(target);
-  useEffect(() => {
-    if (reduced) {
-      setValue(target);
-      return;
-    }
-    let raf = 0;
-    const start = performance.now();
-    const duration = 1100;
-    const tick = (now: number) => {
-      const k = Math.min(1, (now - start) / duration);
-      const eased = 1 - Math.pow(1 - k, 3);
-      setValue(target * eased);
-      if (k < 1) raf = requestAnimationFrame(tick);
-    };
-    setValue(0);
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [target, reduced]);
-  return value;
-}
-
-export function CollectiveProgress({ totalMillimes, confirmedCount, addedMillimes, compact, headingId }: Props) {
-  const { t, lang } = useLang();
+/**
+ * The collective sheet (demo): 100 stamps, one per percent of the goal.
+ * Filled stamps are inked cyan; the stamp being filled shows its fraction and,
+ * after a confirmation, the visitor's sliver flagged in rose.
+ */
+export function CollectiveSheet({ totalMillimes, beforeMillimes, addedMillimes, confirmedCount, compact, headingId }: Props) {
+  const { lang } = useLang();
+  const w = useWorld();
+  const ref = useRef<HTMLDivElement | null>(null);
+  const seen = useInViewOnce(ref);
   const pct = progressPercent(totalMillimes);
-  const reduced = usePrefersReducedMotion();
-  const shown = useCountUp(pct, reduced);
-  const [revealed, setRevealed] = useState(false);
-  useEffect(() => {
-    const id = requestAnimationFrame(() => setRevealed(true));
-    return () => cancelAnimationFrame(id);
-  }, []);
+  const pctBefore = progressPercent(beforeMillimes ?? totalMillimes);
+  const shown = useCountUp(pct, { from: compact ? pctBefore : 0, duration: compact ? 1100 : 1300, run: seen });
+  const filled = Math.floor(pct);
+  const partial = pct - filled;
+  const pctText = formatNumber(pct, lang, 1);
+  const Heading = compact ? "h3" : "h2";
 
-  const pctText = new Intl.NumberFormat(lang === "ar" ? "ar-TN" : "fr-TN", {
-    maximumFractionDigits: 1,
-  }).format(pct);
-  const shownText = new Intl.NumberFormat(lang === "ar" ? "ar-TN" : "fr-TN", {
-    maximumFractionDigits: 0,
-  }).format(Math.floor(shown));
-  const HeadingTag = compact ? "h3" : "h2";
+  if (compact) {
+    return (
+      <div ref={ref} className="mini-sheet" data-seen={seen ? "1" : "0"}>
+        <div className="mini-sheet__head">
+          <Heading className="mini-sheet__title">{w.sheet.title}</Heading>
+          <span className="demo-chip">{IMPACT[lang].demo}</span>
+        </div>
+        <div className="mini-sheet__row">
+          <span className="mini-sheet__pct" dir="ltr">
+            {formatNumber(shown, lang, 1)}
+            <small>%</small>
+          </span>
+          {addedMillimes ? (
+            <span className="you-flag" dir="auto">
+              {w.sheet.you(formatDT(addedMillimes, lang))}
+            </span>
+          ) : null}
+        </div>
+        <div
+          className="mini-sheet__track"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(pct)}
+          aria-valuetext={w.sheet.aria(pctText)}
+          aria-label={w.sheet.title}
+        >
+          <span className="mini-sheet__fill" style={{ transform: `scaleX(${seen ? shown / 100 : pctBefore / 100})` }} />
+          <span className="mini-sheet__you" style={{ insetInlineStart: `${pct}%` }} aria-hidden="true" />
+        </div>
+        <p className="mini-sheet__note">{w.sheet.demo}</p>
+      </div>
+    );
+  }
+
+  const milestoneCell = (at: number) => Math.min(99, Math.ceil((at / PROGRESS.goalMillimes) * 100) - 1);
+  const marks = new Map(PROGRESS.milestones.map((m) => [milestoneCell(m.atMillimes), m.key]));
 
   return (
-    <div className={compact ? "gauge gauge--compact" : "gauge"}>
-      <div className="flex flex-wrap items-center gap-3">
-        <HeadingTag id={headingId} className="font-display text-2xl font-extrabold text-sos-navy md:text-3xl">
-          {t.progress.title}
-        </HeadingTag>
-        {PROGRESS.isDemo && <span className="demo-chip">{t.progress.demo}</span>}
-      </div>
-      <p className="mt-2 max-w-2xl font-ui text-ink/85">{t.progress.lead}</p>
-
-      <div className="mt-6 grid gap-6 md:grid-cols-[auto_1fr] md:items-end">
-        <p className="gauge-figure">
-          <span className="gauge-figure__num" dir="ltr">
-            {shownText}
-            <span className="gauge-figure__pct">%</span>
-          </span>
-          <span className="block font-ui text-sm font-bold text-ink/75">{t.progress.reached}</span>
+    <div ref={ref} className="sheet" data-seen={seen ? "1" : "0"}>
+      <div className="sheet__intro">
+        <Heading id={headingId} className="section-title">
+          {w.sheet.title}
+        </Heading>
+        <p className="section-lead">{w.sheet.lead}</p>
+        <p className="sheet__figure" dir="ltr">
+          {formatNumber(shown, lang, 0)}
+          <small>%</small>
         </p>
-        <dl className="grid grid-cols-2 gap-3 font-ui">
-          <div className="gauge-stat">
-            <dt className="text-xs font-bold text-ink/70">{t.progress.total}</dt>
-            <dd className="font-display text-lg font-bold text-ink" dir="ltr">{formatDTRounded(totalMillimes, lang)}</dd>
+        <p className="sheet__figure-label">{w.sheet.reached}</p>
+        <dl className="sheet__stats">
+          <div>
+            <dt>{w.sheet.total}</dt>
+            <dd dir="ltr">{formatDTRounded(totalMillimes, lang)}</dd>
           </div>
-          <div className="gauge-stat">
-            <dt className="text-xs font-bold text-ink/70">{t.progress.goal}</dt>
-            <dd className="font-display text-lg font-bold text-ink" dir="ltr">
-              {formatDTRounded(PROGRESS.goalMillimes, lang)}
-            </dd>
+          <div>
+            <dt>{w.sheet.goal}</dt>
+            <dd dir="ltr">{formatDTRounded(PROGRESS.goalMillimes, lang)}</dd>
           </div>
         </dl>
-      </div>
-
-      <div
-        className="gauge-track mt-6"
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={pct}
-        aria-valuetext={t.progress.aria(pctText)}
-        aria-label={t.progress.title}
-      >
-        <span className="gauge-track__fill" style={{ transform: `scaleX(${revealed ? pct / 100 : 0})` }} />
-        {PROGRESS.milestones.map((m) => (
-          <span
-            key={m.key}
-            className={pct >= m.pct ? "gauge-tick is-on" : "gauge-tick"}
-            style={{ insetInlineStart: `${m.pct}%` }}
-            aria-hidden="true"
-          />
-        ))}
-      </div>
-
-      {addedMillimes !== undefined && addedMillimes > 0 && (
-        <p className="added-pill mt-4" dir="auto">
-          {t.thanks.added(formatDT(addedMillimes, lang))}
+        <p className="demo-frame-note">
+          <span className="demo-chip">{IMPACT[lang].demo}</span> {w.sheet.demo} {w.sheet.confirmedHere(confirmedCount)}
         </p>
-      )}
+      </div>
 
-      <h4 className="mt-7 font-display text-lg font-bold text-sos-navy">{t.progress.milestonesTitle}</h4>
-      <ol className="milestones mt-3">
-        {PROGRESS.milestones.map((m) => {
-          const on = pct >= m.pct;
-          return (
-            <li key={m.key} className={on ? "milestone is-on" : "milestone"}>
-              <span className="milestone__pct" dir="ltr">{m.pct}%</span>
-              <span className="milestone__label">{t.progress.milestones[m.key]}</span>
-              <span className={on ? "status-chip status-chip--ok" : "status-chip status-chip--locked"}>
-                {on ? t.progress.unlocked : t.progress.locked}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-      <p className="mt-3 font-ui text-sm text-ink/70">{t.progress.milestoneNote}</p>
-      <p className="demo-note mt-4">
-        <span className="demo-chip">{t.progress.demo}</span> {t.progress.demoNote} {t.progress.confirmedHere(confirmedCount)}
-      </p>
+      <div className="sheet__grid-wrap">
+        <div
+          className="sheet__grid"
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(pct)}
+          aria-valuetext={w.sheet.aria(pctText)}
+          aria-label={w.sheet.title}
+        >
+          {Array.from({ length: 100 }, (_, i) => {
+            const state = i < filled ? "full" : i === filled ? "part" : "empty";
+            const mark = marks.get(i);
+            return (
+              <span
+                key={i}
+                className={`cell cell--${state}${mark ? " cell--mark" : ""}`}
+                style={{ ["--i" as string]: i, ["--part" as string]: state === "part" ? partial : 0 }}
+                aria-hidden="true"
+              />
+            );
+          })}
+        </div>
+        <ol className="sheet__milestones">
+          {PROGRESS.milestones.map((m) => {
+            const on = totalMillimes >= m.atMillimes;
+            return (
+              <li key={m.key} className={on ? "is-on" : ""}>
+                <span className="sheet__milestone-pct" dir="ltr">
+                  {Math.round((m.atMillimes / PROGRESS.goalMillimes) * 100)}%
+                </span>
+                <span className="sheet__milestone-label">{w.sheet.milestones[m.key]}</span>
+                <span className={on ? "status-chip status-chip--ok" : "status-chip status-chip--locked"}>
+                  {on ? w.sheet.unlocked : w.sheet.locked}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
     </div>
   );
 }
+
+/** Back-compat name used by older imports. */
+export const CollectiveProgress = CollectiveSheet;

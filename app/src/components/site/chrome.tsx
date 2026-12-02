@@ -1,81 +1,54 @@
-import { useLang } from "../../i18n/lang";
+import { useLang, useWorld } from "../../i18n/lang";
 import { SOURCES } from "../../data/sos-facts";
 import { IMPACT } from "../../i18n/impact-dict";
+
+/** Official SOS logo (unmodified file from sosve.tn), on a white plate. */
+export const OFFICIAL_LOGO_SRC = "/brand/sos-logo.png";
 
 /** Shown on every page: required by the hackathon rules. */
 export function PrototypeNotice() {
   const { t } = useLang();
   return (
-    <div className="bg-sos-navy text-white" role="note">
-      <p className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-2 px-4 py-2 text-center font-ui text-sm font-semibold">
-        <span>{t.notice}</span>
-        <span className="font-medium text-white/80">{t.noticeDetail}</span>
+    <div className="notice" role="note">
+      <p>
+        <strong>{t.notice}</strong> <span>{t.noticeDetail}</span>
       </p>
     </div>
   );
 }
 
-/**
- * OFFICIAL LOGO SLOT. No official SOS logo file was supplied, so this renders a
- * clearly named placeholder. To use the official logo, place the unmodified
- * file in app/public/brand/ and set OFFICIAL_LOGO_SRC (never recolor or redraw it).
- */
-export const OFFICIAL_LOGO_SRC: string | null = null;
-
-export function LogoSlot() {
-  const { t } = useLang();
-  if (OFFICIAL_LOGO_SRC) {
-    return <img src={OFFICIAL_LOGO_SRC} alt="SOS Villages d'Enfants Tunisie" className="h-11 w-auto" />;
-  }
+export function LogoPlate({ size = "md" }: { size?: "md" | "lg" }) {
+  const w = useWorld();
   return (
-    <span
-      className="logo-slot"
-      role="img"
-      aria-label={t.logoSlot}
-      title={t.logoSlot}
-      data-placeholder="official-sos-logo"
-    >
-      <span aria-hidden="true">LOGO SOS</span>
+    <span className={`logo-plate logo-plate--${size}`}>
+      <img src={OFFICIAL_LOGO_SRC} alt={w.header.logoAlt} width={168} height={52} />
     </span>
   );
 }
 
 export function SiteHeader() {
   const { t, toggle, lang } = useLang();
+  const w = useWorld();
   const ti = IMPACT[lang];
   return (
-    <header className="bg-sos-cyan text-sos-navy">
-      <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3">
-        <a href="/" className="flex min-w-0 items-center gap-3 rounded-2xl">
-          <LogoSlot />
-          <span className="min-w-0">
-            <span className="block font-display text-xl leading-tight font-extrabold">{t.brand}</span>
-            <span className="block truncate font-ui text-xs font-semibold opacity-90">{t.brandSub}</span>
+    <header className="site-header">
+      <div className="site-header__inner">
+        <a href="/" className="brand-lockup" aria-label={`${t.brand}, ${w.header.prototypeFor} ${w.header.logoAlt}`}>
+          <span className="brand-lockup__name">{t.brand}</span>
+          <span className="brand-lockup__divider" aria-hidden="true" />
+          <span className="brand-lockup__for" aria-hidden="true">
+            {w.header.prototypeFor}
           </span>
+          <LogoPlate />
         </a>
-        <nav aria-label={t.navLabel} className="ms-auto hidden md:block">
-          <ul className="flex items-center gap-1 font-ui text-sm font-bold">
-            <li>
-              <a className="nav-link" href="#operation">{t.nav.operation}</a>
-            </li>
-            <li>
-              <a className="nav-link" href="#argent">{ti.nav.money}</a>
-            </li>
-            <li>
-              <a className="nav-link" href="#projets">{ti.nav.projects}</a>
-            </li>
-            <li>
-              <a className="nav-link" href="#photos">{ti.nav.photos}</a>
-            </li>
-          </ul>
+        <nav aria-label={t.navLabel} className="site-nav">
+          <a className="nav-pill" href="#operation">{t.nav.operation}</a>
+          <a className="nav-pill" href="#feuille">{w.sheet.title}</a>
+          <a className="nav-pill" href="#argent">{ti.nav.money}</a>
+          <a className="nav-pill" href="#projets">{ti.nav.projects}</a>
+          <a className="nav-pill" href="#photos">{ti.nav.photos}</a>
         </nav>
-        <button
-          type="button"
-          onClick={toggle}
-          className="lang-pill ms-auto md:ms-2"
-          aria-label={t.langSwitchLabel}
-          lang={lang === "fr" ? "ar" : "fr"}
-        >
+        <button type="button" onClick={toggle} className="lang-pill" aria-label={t.langSwitchLabel} lang={lang === "fr" ? "ar" : "fr"}>
           {t.langSwitch}
         </button>
       </div>
@@ -86,21 +59,20 @@ export function SiteHeader() {
 export function SiteFooter() {
   const { t } = useLang();
   return (
-    <footer className="mt-16 bg-sos-navy text-white">
-      <div className="mx-auto grid max-w-6xl gap-6 px-4 py-10 font-ui text-sm leading-relaxed md:grid-cols-2">
-        <div className="space-y-3">
-          <p className="font-display text-lg font-bold">{t.notice}</p>
-          <p className="text-white/85">{t.footer.disclaimer}</p>
+    <footer className="site-footer">
+      <div className="site-footer__inner">
+        <div className="site-footer__brand">
+          <LogoPlate />
+          <p className="site-footer__notice">{t.notice}</p>
         </div>
-        <div className="space-y-3 text-white/85">
-          <p>{t.footer.privacy}</p>
-          <p>
-            <a className="footer-link" href={SOURCES.home} target="_blank" rel="noopener noreferrer">
-              {t.footer.facts}
-            </a>
-          </p>
-          <p className="text-white/70">{t.footer.credits}</p>
-        </div>
+        <p>{t.footer.disclaimer}</p>
+        <p>{t.footer.privacy}</p>
+        <p>
+          <a className="footer-link" href={SOURCES.home} target="_blank" rel="noopener noreferrer">
+            {t.footer.facts}
+          </a>
+        </p>
+        <p className="site-footer__credits">{t.footer.credits}</p>
       </div>
     </footer>
   );

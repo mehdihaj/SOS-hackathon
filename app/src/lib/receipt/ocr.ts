@@ -5,9 +5,23 @@
 //
 // Client-only: call it from an event handler, never during render.
 
-import { parseReceiptText, type ParseResult } from "./parse";
+import { isDonationLineText, parseReceiptText, type ParseResult } from "./parse";
 
 export type OcrProgress = { phase: "loading" | "reading"; pct: number };
+
+/** A donation line's position on the photo, as fractions (0..1) of its width and height. */
+export type LineBox = { x: number; y: number; w: number; h: number };
+
+export type OcrOutcome = { result: ParseResult; boxes: LineBox[] };
+
+type OcrLine = { text: string; bbox: { x0: number; y0: number; x1: number; y1: number } };
+
+function collectLines(data: unknown): OcrLine[] {
+  const out: OcrLine[] = [];
+  const blocks = (data as { blocks?: { paragraphs?: { lines?: OcrLine[] }[] }[] | null }).blocks ?? [];
+  for (const b of blocks) for (const p of b.paragraphs ?? []) for (const l of p.lines ?? []) out.push(l);
+  return out;
+}
 
 export class OcrCancelled extends Error {
   constructor() {
@@ -85,7 +99,7 @@ export async function readReceipt(
   file: Blob,
   onProgress: (p: OcrProgress) => void,
   signal: AbortSignal,
-): Promise<ParseResult> {
+): Promise<OcrOutcome> {
   if (import.meta.env.SSR) throw new Error("OCR is browser-only");
 
   onProgress({ phase: "loading", pct: 0 });
@@ -113,17 +127,30 @@ export async function readReceipt(
       tessedit_pageseg_mode: Tesseract.PSM.SINGLE_BLOCK,
       preserve_interword_spaces: "1",
     });
-    let result = parseReceiptText((await worker.recognize(canvas)).data.text);
+    const W = canvas.width;
+    const H = canvas.height;
+    let data = (await worker.recognize(canvas, {}, { text: true, blocks: true })).data;
+    let result = parseReceiptText(data.text);
     if (signal.aborted) throw new OcrCancelled();
 
     if (result.status === "not_found") {
       pass = 1;
       await worker.setParameters({ tessedit_pageseg_mode: Tesseract.PSM.SINGLE_COLUMN });
-      result = parseReceiptText((await worker.recognize(canvas)).data.text);
+      data = (await worker.recognize(canvas, {}, { text: true, blocks: true })).data;
+      result = parseReceiptText(data.text);
       if (signal.aborted) throw new OcrCancelled();
     }
+    // Where the donation lines sit on the photo (for the highlight sweep).
+    const boxes: LineBox[] = collectLines(data)
+      .filter((l) => isDonationLineText(l.text))
+      .map((l) => ({
+        x: l.bbox.x0 / W,
+        y: l.bbox.y0 / H,
+        w: (l.bbox.x1 - l.bbox.x0) / W,
+        h: (l.bbox.y1 - l.bbox.y0) / H,
+      }));
     onProgress({ phase: "reading", pct: 100 });
-    return result;
+    return { result, boxes };
   } catch (err) {
     if (signal.aborted) throw new OcrCancelled();
     throw err;

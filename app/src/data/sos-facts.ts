@@ -212,8 +212,8 @@ export const FAQ: FaqEntry[] = [
     id: "payment",
     question: { fr: "Puis-je donner ici ?", ar: "هل يمكنني التبرع هنا؟" },
     answer: {
-      fr: "Non. Ce site ne collecte aucun don et ne propose aucun paiement : il sert seulement à remercier. Pour toute question sur les dons, consultez directement sosve.tn.",
-      ar: "لا. هذا الموقع لا يجمع أي تبرّع ولا يقترح أي دفع، بل هو للشكر فقط. لأي سؤال عن التبرعات، يُرجى زيارة sosve.tn مباشرة.",
+      fr: "Ce site sert uniquement à remercier : il ne collecte aucun don et ne propose aucun paiement. Pour toute question sur les dons, le site officiel sosve.tn est la bonne adresse.",
+      ar: "هذا الموقع للشكر فقط: لا يجمع أي تبرّع ولا يقترح أي دفع. لأي سؤال عن التبرعات، الموقع الرسمي sosve.tn هو العنوان المناسب.",
     },
     source: SOURCES.home,
     keywords: ["payer", "paiement", "donner", "faire un don", "carte", "virement", "donate", "pay", "دفع", "ادفع", "اتبرع", "كيف اتبرع", "بطاقه"],

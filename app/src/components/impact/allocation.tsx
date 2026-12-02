@@ -1,22 +1,32 @@
 import { useState } from "react";
 
-import { useLang } from "../../i18n/lang";
+import { useLang, useWorld } from "../../i18n/lang";
 import { IMPACT } from "../../i18n/impact-dict";
-import { formatDT, formatDTRounded, type Lang } from "../../lib/money";
+import { formatDT, formatDTRounded, formatNumber, type Lang } from "../../lib/money";
 import { splitShare } from "../../lib/allocation/demo";
 import type { Allocation, AllocationKey, DonationTrace, TraceStep } from "../../lib/allocation/types";
+import { StampIcon, type StampIconName } from "../stamp/stamp";
 
 export function useImpact() {
   const { lang } = useLang();
   return IMPACT[lang];
 }
 
-export const ALLOC_COLORS: Record<AllocationKey, string> = {
-  meals: "#00AEEF",
-  transport: "#0077CC",
-  furniture: "#0E0868",
-  classroom: "#7FD3F5",
-  bus: "#3F64B5",
+/** Ink per use: SOS blues and a sky tint (rose stays reserved for the donor). */
+export const ALLOC_INK: Record<AllocationKey, { bg: string; fg: string }> = {
+  meals: { bg: "#00AEEF", fg: "#0E0868" },
+  supplies: { bg: "#7FD3F5", fg: "#0E0868" },
+  furniture: { bg: "#FFFFFF", fg: "#0E0868" },
+  bus: { bg: "#0077CC", fg: "#FFFFFF" },
+  classroom: { bg: "#0E0868", fg: "#FFFFFF" },
+};
+
+const ALLOC_ICON: Record<AllocationKey, StampIconName> = {
+  meals: "bowl",
+  supplies: "pencil",
+  furniture: "desk",
+  bus: "bus",
+  classroom: "house",
 };
 
 export function formatDate(iso: string, lang: Lang) {
@@ -24,17 +34,15 @@ export function formatDate(iso: string, lang: Lang) {
   return new Intl.DateTimeFormat(lang === "ar" ? "ar-TN" : "fr-TN", {
     day: "2-digit",
     month: "2-digit",
-    year: "numeric",
     timeZone: "UTC",
   }).format(new Date(Date.UTC(y, m - 1, d)));
 }
 
-/** "24 familles nourries…" or "2,3 % du bus financés", from the batch numbers. */
-export function batchOutcome(a: Allocation, lang: Lang, t: ReturnType<typeof useImpact>) {
-  if (a.mode === "count") return t.alloc.count[a.key](Math.floor(a.amountMillimes / a.unitMillimes));
+/** "31 familles nourries…" or "2,3 % du bus financés", from the batch numbers. */
+export function batchOutcome(a: Allocation, lang: Lang, w: ReturnType<typeof useWorld>) {
+  if (a.mode === "count") return w.alloc.count[a.key](Math.floor(a.amountMillimes / a.unitMillimes));
   const pct = (a.amountMillimes / a.unitMillimes) * 100;
-  const pctText = new Intl.NumberFormat(lang === "ar" ? "ar-TN" : "fr-TN", { maximumFractionDigits: 1 }).format(pct);
-  return t.alloc.fund(pctText, t.alloc.fundWhat[a.key]);
+  return w.alloc.fund(formatNumber(pct, lang, 1), w.alloc.fundWhat[a.key]);
 }
 
 export function DemoChip() {
@@ -42,10 +50,14 @@ export function DemoChip() {
   return <span className="demo-chip">{t.demo}</span>;
 }
 
-/** Interactive split of a donation (and of the weekly batch) between needs. */
+/**
+ * A strip of five perforated stamps, sized by their share of the batch.
+ * Tapping a stamp shows the equivalent of the chosen amount and what the
+ * whole weekly batch funds (all demo).
+ */
 export function AllocationView({ trace, amountMillimes }: { trace: DonationTrace; amountMillimes: number }) {
   const { lang } = useLang();
-  const t = useImpact();
+  const w = useWorld();
   const [selected, setSelected] = useState<AllocationKey>(trace.allocations[0]?.key ?? "meals");
   const shares = splitShare(amountMillimes, trace.allocations);
   const shareOf = (k: AllocationKey) => shares.find((s) => s.key === k)?.amountMillimes ?? 0;
@@ -53,81 +65,85 @@ export function AllocationView({ trace, amountMillimes }: { trace: DonationTrace
 
   return (
     <div className="alloc">
-      <div className="alloc-bar" role="group" aria-label={t.alloc.pick}>
+      <p className="alloc__lead">{w.alloc.ifYours(formatDT(amountMillimes, lang))}</p>
+      <div className="alloc-strip" role="group" aria-label={w.alloc.ifYours(formatDT(amountMillimes, lang))}>
         {trace.allocations.map((a) => (
           <button
             key={a.key}
             type="button"
-            className={a.key === selected ? "alloc-bar__seg is-on" : "alloc-bar__seg"}
-            style={{ flexGrow: a.pct, background: ALLOC_COLORS[a.key] }}
+            className={a.key === selected ? "alloc-stamp is-on" : "alloc-stamp"}
+            style={{ flexGrow: a.pct, ["--alloc-bg" as string]: ALLOC_INK[a.key].bg, ["--alloc-fg" as string]: ALLOC_INK[a.key].fg }}
             aria-pressed={a.key === selected}
-            aria-label={`${t.alloc.labels[a.key]}, ${a.pct} %`}
             onClick={() => setSelected(a.key)}
+            data-cursor={w.alloc.labels[a.key]}
           >
-            <span aria-hidden="true">{a.pct}%</span>
+            <span className="alloc-stamp__field">
+              <StampIcon name={ALLOC_ICON[a.key]} className="alloc-stamp__icon" />
+              <span className="alloc-stamp__amount" dir="ltr">
+                {formatDT(shareOf(a.key), lang)}
+              </span>
+              <span className="alloc-stamp__label">{w.alloc.labels[a.key]}</span>
+              <span className="alloc-stamp__pct" dir="ltr">
+                {a.pct}%
+              </span>
+            </span>
           </button>
         ))}
       </div>
 
-      <div className="alloc-grid">
-        <ul className="alloc-legend">
-          {trace.allocations.map((a) => (
-            <li key={a.key}>
-              <button
-                type="button"
-                className={a.key === selected ? "alloc-item is-on" : "alloc-item"}
-                aria-pressed={a.key === selected}
-                onClick={() => setSelected(a.key)}
-              >
-                <span className="alloc-dot" style={{ background: ALLOC_COLORS[a.key] }} aria-hidden="true" />
-                <span className="alloc-item__label">{t.alloc.labels[a.key]}</span>
-                <span className="alloc-item__amount" dir="ltr">{formatDT(shareOf(a.key), lang)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-
-        {current && (
-          <div className="alloc-detail" aria-live="polite">
-            <p className="font-ui text-sm font-bold" style={{ color: ALLOC_COLORS[current.key] === "#7FD3F5" ? "#0077CC" : ALLOC_COLORS[current.key] }}>
-              {t.alloc.labels[current.key]} · {current.pct}%
-            </p>
-            <p className="alloc-detail__you">{t.alloc.yourPart(formatDT(shareOf(current.key), lang))}</p>
-            <p className="mt-3 font-ui text-sm font-bold text-ink/70">
-              {t.alloc.inBatch} <DemoChip />
-            </p>
-            <p className="alloc-detail__batch">{batchOutcome(current, lang, t)}</p>
-            <p className="mt-1 font-ui text-sm text-ink/70" dir="auto">
-              {formatDTRounded(current.amountMillimes, lang)} · {t.alloc.unit(formatDTRounded(current.unitMillimes, lang))}
-            </p>
-          </div>
-        )}
-      </div>
+      {current && (
+        <div className="alloc-detail" aria-live="polite">
+          <p className="alloc-detail__kicker">
+            <span className="alloc-dot" style={{ background: ALLOC_INK[current.key].bg }} aria-hidden="true" />
+            {w.alloc.labels[current.key]} · {current.pct}%
+          </p>
+          <p className="alloc-detail__you">
+            {w.alloc.equivalent} : <strong dir="ltr">{formatDT(shareOf(current.key), lang)}</strong>
+          </p>
+          <p className="alloc-detail__batch-label">{w.alloc.inBatch}</p>
+          <p className="alloc-detail__batch">{batchOutcome(current, lang, w)}</p>
+          <p className="alloc-detail__unit" dir="auto">
+            {formatDTRounded(current.amountMillimes, lang)} · {w.alloc.unit(formatDTRounded(current.unitMillimes, lang))}
+          </p>
+        </div>
+      )}
     </div>
   );
 }
 
-/** Parcel-style tracking timeline of the donation. */
+/** Postmark tracking: done steps are cancelled in ink, planned ones are dashed. */
 export function TraceTimeline({ steps }: { steps: TraceStep[] }) {
   const { lang } = useLang();
-  const t = useImpact();
+  const w = useWorld();
   return (
     <ol className="trace">
       {steps.map((s, i) => (
-        <li key={s.key} className={s.status === "done" ? "trace-step is-done" : "trace-step"} style={{ ["--i" as string]: i }}>
-          <span className="trace-step__dot" aria-hidden="true">
+        <li key={s.key} className={`trace-step trace-step--${s.status}`} style={{ ["--i" as string]: i }}>
+          <span className="trace-step__mark" aria-hidden="true">
             {s.status === "done" ? (
-              <svg viewBox="0 0 24 24" className="size-4">
-                <path fill="currentColor" d="m9.5 16.6-4.1-4.1L4 13.9l5.5 5.5L20 8.9l-1.4-1.4z" />
+              <svg viewBox="0 0 48 48">
+                <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" strokeWidth="3" />
+                <path d="m15 24 6 6 12-13" fill="none" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-            ) : null}
+            ) : (
+              <svg viewBox="0 0 48 48">
+                <circle cx="24" cy="24" r="21" fill="none" stroke="currentColor" strokeWidth="2.5" strokeDasharray="5 5" />
+              </svg>
+            )}
           </span>
-          <div className="min-w-0">
-            <p className="font-display text-base font-bold text-ink">{t.tracker.steps[s.key].title}</p>
-            <p className="font-ui text-sm text-ink/75">{t.tracker.steps[s.key].body}</p>
-          </div>
-          <span className="trace-step__date" dir="ltr">
-            {s.date ? formatDate(s.date, lang) : t.tracker.pending}
+          <span className="trace-step__title">{w.tracker.steps[s.key]}</span>
+          <span className="trace-step__date">
+            {s.status === "done" && s.date && (
+              <>
+                {w.tracker.done} · <span dir="ltr">{formatDate(s.date, lang)}</span>
+              </>
+            )}
+            {s.status === "planned" && s.date && (
+              <>
+                {w.tracker.planned} · <span dir="ltr">~{formatDate(s.date, lang)}</span>
+              </>
+            )}
+            {s.status === "pending" && w.tracker.pending}
           </span>
         </li>
       ))}
@@ -135,47 +151,26 @@ export function TraceTimeline({ steps }: { steps: TraceStep[] }) {
   );
 }
 
-/** Shown on the thank-you screen. */
+/** Shown on the thank-you screen, after "Suivre mon dinar". */
 export function DinarTracker({ trace, amountMillimes }: { trace: DonationTrace; amountMillimes: number }) {
-  const { lang } = useLang();
+  const w = useWorld();
   const t = useImpact();
-  const [open, setOpen] = useState(false);
+  const week = trace.batch.id.replace(/^LOT-(\d{4})-S(\d+)$/, "$2 · $1");
   return (
     <div className="tracker">
-      <div className="flex flex-wrap items-center gap-3">
-        <h3 className="font-display text-2xl font-extrabold text-sos-navy">{t.tracker.title}</h3>
+      <div className="tracker__head">
+        <h3 tabIndex={-1} className="tracker__title">
+          {w.tracker.title}
+        </h3>
         {trace.source === "demo" && <DemoChip />}
-        <span className="tracker-batch" dir="ltr">{t.tracker.batch(trace.batch.id)}</span>
+        <span className="tracker__batch">{w.tracker.batch(week)}</span>
       </div>
-      <p className="mt-1 font-ui text-ink/80">{t.tracker.lead}</p>
-      {trace.source === "demo" && <p className="demo-chip demo-chip--block mt-3">{t.demoBanner}</p>}
-
-      {!open ? (
-        <button type="button" className="btn-secondary mt-4" onClick={() => setOpen(true)} aria-expanded={false}>
-          <TruckIcon />
-          {t.tracker.open}
-        </button>
-      ) : (
-        <div className="mt-5 grid gap-6 lg:grid-cols-[1fr_1.3fr]">
-          <TraceTimeline steps={trace.steps} />
-          <div>
-            <p className="font-display text-lg font-bold text-sos-navy">{t.tracker.shareTitle}</p>
-            <p className="mb-3 font-ui text-sm text-ink/75">{t.tracker.shareLead(formatDT(amountMillimes, lang))}</p>
-            <AllocationView trace={trace} amountMillimes={amountMillimes} />
-          </div>
-        </div>
-      )}
+      <p className="tracker__lead">{w.tracker.lead}</p>
+      {trace.source === "demo" && <p className="demo-frame-note demo-frame-note--light">{t.demoBanner}</p>}
+      <div className="tracker__grid">
+        <TraceTimeline steps={trace.steps} />
+        <AllocationView trace={trace} amountMillimes={amountMillimes} />
+      </div>
     </div>
-  );
-}
-
-function TruckIcon() {
-  return (
-    <svg viewBox="0 0 24 24" className="size-5 shrink-0 rtl:-scale-x-100" aria-hidden="true" focusable="false">
-      <path
-        fill="currentColor"
-        d="M3 5h11v3h3.5L21 11.6V17h-1.8a2.7 2.7 0 0 1-5.4 0H9.2a2.7 2.7 0 0 1-5.4 0H3V5Zm11 5v3h5.2l-2.4-3H14ZM6.5 15.8a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Zm10 0a1.2 1.2 0 1 0 0 2.4 1.2 1.2 0 0 0 0-2.4Z"
-      />
-    </svg>
   );
 }

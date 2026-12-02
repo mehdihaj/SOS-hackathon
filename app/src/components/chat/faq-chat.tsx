@@ -61,6 +61,7 @@ function findAnswer(question: string): FaqEntry | null {
 export function FaqChat() {
   const { t, lang, dir } = useLang();
   const [open, setOpen] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [messages, setMessages] = useState<Msg[]>([{ from: "bot", kind: "greeting" }]);
   const [draft, setDraft] = useState("");
   const panelId = useId();
@@ -78,8 +79,19 @@ export function FaqChat() {
   }, [messages]);
 
   function close() {
-    setOpen(false);
-    triggerRef.current?.focus();
+    // Exit is faster than the entrance; reduced motion skips it.
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (reduced) {
+      setOpen(false);
+      triggerRef.current?.focus();
+      return;
+    }
+    setClosing(true);
+    window.setTimeout(() => {
+      setClosing(false);
+      setOpen(false);
+      triggerRef.current?.focus();
+    }, 150);
   }
 
   function ask(text: string, entry?: FaqEntry) {
@@ -103,7 +115,7 @@ export function FaqChat() {
     setDraft("");
   }
 
-  const suggestions = FAQ.filter((f) => f.suggest);
+  const suggestions = FAQ.filter((f) => f.suggest).slice(0, 4);
 
   return (
     <>
@@ -125,7 +137,7 @@ export function FaqChat() {
           role="dialog"
           aria-modal="false"
           aria-labelledby={titleId}
-          className="chat-panel"
+          className={closing ? "chat-panel is-closing" : "chat-panel"}
           dir={dir}
           onKeyDown={(e) => {
             if (e.key === "Escape") close();

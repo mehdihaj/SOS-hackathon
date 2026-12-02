@@ -15,6 +15,8 @@ import appMetaJson from "../app-meta.json";
 import { LangProvider, useLang } from "../i18n/lang";
 import { PrototypeNotice, SiteFooter, SiteHeader } from "../components/site/chrome";
 import { FaqChat } from "../components/chat/faq-chat";
+import { SosIntro } from "../components/intro/sos-intro";
+import { FollowerCursor } from "../components/site/cursor";
 
 declare const __HF_DESIGN_INSPECTOR__: boolean;
 
@@ -56,7 +58,7 @@ const SITE_URL = "https://merci-ticket-sos.higgsfield.app";
 const absolute = (path: string) => (path.startsWith("/") ? `${SITE_URL}${path}` : path);
 
 const FONTS_HREF =
-  "https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&family=Quicksand:wght@500;600;700&display=swap";
+  "https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800;900&family=Quicksand:wght@500;600;700&display=swap";
 
 function buildHead(meta: AppMeta) {
   const title = meta.og_title ?? DEFAULT_TITLE;
@@ -71,7 +73,7 @@ function buildHead(meta: AppMeta) {
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title },
       { name: "description", content: description },
-      { name: "theme-color", content: "#00AEEF" },
+      { name: "theme-color", content: "#0E0868" },
       { property: "og:title", content: title },
       { property: "og:description", content: description },
       { property: "og:type", content: "website" },
@@ -160,12 +162,14 @@ function RootShell({ children }: { children: ReactNode }) {
       </head>
       <body>
         <LangProvider>
+          <SosIntro />
           <SkipLink />
           <PrototypeNotice />
           <SiteHeader />
           {children}
           <SiteFooter />
           <FaqChat />
+          <FollowerCursor />
         </LangProvider>
         <Scripts />
       </body>

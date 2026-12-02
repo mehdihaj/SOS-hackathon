@@ -2,6 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 
 import type { Lang } from "../lib/money";
 import { DICTS, type Dict } from "./dict";
+import { WORLD, type WorldDict } from "./world-dict";
 
 type LangContextValue = { lang: Lang; t: Dict; dir: "ltr" | "rtl"; toggle: () => void };
 
@@ -50,4 +51,9 @@ export function useLang(): LangContextValue {
   const ctx = useContext(LangContext);
   if (!ctx) throw new Error("useLang must be used inside <LangProvider>");
   return ctx;
+}
+
+/** Strings of the "Le Timbre" front. */
+export function useWorld(): WorldDict {
+  return WORLD[useLang().lang];
 }

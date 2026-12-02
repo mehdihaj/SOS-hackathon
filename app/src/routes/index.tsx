@@ -4,7 +4,8 @@ import { useState } from "react";
 import { addConfirmedAmount, getCollective, type CollectiveTotals } from "../lib/api/collective.functions";
 import { PROGRESS } from "../data/progress";
 import { ReceiptFlow } from "../components/flow/receipt-flow";
-import { CollectiveProgress } from "../components/progress/collective-progress";
+import { CollectiveSheet } from "../components/progress/collective-progress";
+import { Closing } from "../components/sections/closing";
 import { AboutSos, OperationExplainer } from "../components/sections/info-sections";
 import { getDonationTrace } from "../lib/api/trace.functions";
 import { MoneyExplorer } from "../components/impact/money-explorer";
@@ -44,34 +45,19 @@ function Index() {
 
   return (
     <main id="main" tabIndex={-1} className="outline-none">
-      <div className="hero-band">
-        <div className="mx-auto max-w-6xl px-4 py-8 md:py-14">
-          <ReceiptFlow
-            totalMillimes={totalMillimes}
-            confirmedCount={collective.confirmedCount}
-            trace={trace}
-            onConfirm={onConfirm}
-          />
+      <ReceiptFlow totalMillimes={totalMillimes} confirmedCount={collective.confirmedCount} trace={trace} onConfirm={onConfirm} />
+      <OperationExplainer />
+      <section id="feuille" aria-labelledby="feuille-title" className="band band--white perf-top">
+        <div className="band__inner">
+          <CollectiveSheet totalMillimes={totalMillimes} confirmedCount={collective.confirmedCount} headingId="feuille-title" />
         </div>
-      </div>
-
-      <div className="mx-auto max-w-6xl px-4">
-        <MoneyExplorer trace={trace} />
-        <section id="jauge" aria-labelledby="jauge-title" className="section-block">
-          <div className="gauge-card">
-            <CollectiveProgress
-              totalMillimes={totalMillimes}
-              confirmedCount={collective.confirmedCount}
-              headingId="jauge-title"
-            />
-          </div>
-        </section>
-        <OperationExplainer />
-        <SosProjects />
-        <VillageMap />
-        <SosGallery />
-        <AboutSos />
-      </div>
+      </section>
+      <SosProjects />
+      <MoneyExplorer trace={trace} />
+      <VillageMap />
+      <SosGallery />
+      <AboutSos />
+      <Closing />
     </main>
   );
 }

@@ -9,28 +9,43 @@ export const MILLIMES_PER_DT = 1000;
 /** Highest amount a visitor can confirm on this prototype (200 DT). */
 export const MAX_CONFIRMABLE_MILLIMES = 200 * MILLIMES_PER_DT;
 
-function locale(lang: Lang) {
-  // ar-TN keeps Latin digits, which match the digits printed on the receipt.
-  return lang === "ar" ? "ar-TN" : "fr-TN";
+// Grouping always uses a (narrow) space, the Tunisian convention: a dot would
+// read as the millimes separator ("15.547" = 15 dinars 547 millimes).
+const GROUPING = new Intl.NumberFormat("fr-TN", { maximumFractionDigits: 0 });
+
+function group(n: number) {
+  return GROUPING.format(n);
 }
 
-/** 3000 -> "3,000 DT" (fr) or "3,000 د.ت" (ar). Always three decimals, like a receipt. */
+function unit(lang: Lang) {
+  return lang === "ar" ? "د.ت" : "DT";
+}
+
+/**
+ * Prose amount: 3000 -> "3 DT", 2500 -> "2,500 DT" (fr) / "2,500 د.ت" (ar).
+ * Whole dinars drop the decimals, like people say them.
+ */
 export function formatDT(millimes: number, lang: Lang): string {
   const whole = Math.trunc(millimes / MILLIMES_PER_DT);
   const frac = Math.abs(millimes % MILLIMES_PER_DT);
-  const wholeText = new Intl.NumberFormat(locale(lang), { maximumFractionDigits: 0 }).format(
-    whole,
-  );
-  const sep = lang === "ar" ? "," : ",";
-  const text = `${wholeText}${sep}${String(frac).padStart(3, "0")}`;
-  return lang === "ar" ? `${text} د.ت` : `${text} DT`;
+  const text = frac === 0 ? group(whole) : `${group(whole)},${String(frac).padStart(3, "0")}`;
+  return `${text} ${unit(lang)}`;
 }
 
-/** Large round figures for goals: 50000000 -> "50 000 DT". */
+/** Printed (receipt/stamp) amount, as a till prints it: 3000 -> "3.000". */
+export function formatReceipt(millimes: number): string {
+  const whole = Math.trunc(millimes / MILLIMES_PER_DT);
+  const frac = Math.abs(millimes % MILLIMES_PER_DT);
+  return `${whole}.${String(frac).padStart(3, "0")}`;
+}
+
+/** Large round figures: 50000000 -> "50 000 DT". */
 export function formatDTRounded(millimes: number, lang: Lang): string {
-  const dt = Math.round(millimes / MILLIMES_PER_DT);
-  const text = new Intl.NumberFormat(locale(lang), { maximumFractionDigits: 0 }).format(dt);
-  return lang === "ar" ? `${text} د.ت` : `${text} DT`;
+  return `${group(Math.round(millimes / MILLIMES_PER_DT))} ${unit(lang)}`;
+}
+
+export function formatNumber(n: number, lang: Lang, digits = 0): string {
+  return new Intl.NumberFormat(lang === "ar" ? "ar-TN" : "fr-TN", { maximumFractionDigits: digits }).format(n);
 }
 
 export type AmountInputResult =

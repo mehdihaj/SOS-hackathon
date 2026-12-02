@@ -1,52 +1,69 @@
 import { useState, type FormEvent } from "react";
 
-import { useLang } from "../../i18n/lang";
-import {
-  MAX_CONFIRMABLE_MILLIMES,
-  formatDT,
-  parseAmountInput,
-  toInputValue,
-} from "../../lib/money";
+import { useLang, useWorld } from "../../i18n/lang";
+import { MAX_CONFIRMABLE_MILLIMES, formatDT, parseAmountInput, toInputValue } from "../../lib/money";
+import { useTilt } from "../../lib/motion";
+import { Postmark, StampIcon } from "../stamp/stamp";
 
-/** Decorative receipt for the welcome screen (illustrative values, labelled). */
-export function ReceiptArt() {
+/** Welcome object: a stamp printed from a receipt line, tilting with the pointer. */
+export function HeroStamp() {
   const { t } = useLang();
-  const rows: { label: string; amount: string; don?: boolean }[] = [
-    { label: "1 PAIN", amount: "0.230" },
-    { label: "1 LAIT 1L", amount: "1.350" },
-    { label: "1 DON VOLONTAI", amount: "1.000", don: true },
-    { label: "1 DON VOLONTAI", amount: "1.000", don: true },
-  ];
+  const w = useWorld();
+  const tilt = useTilt<HTMLDivElement>(9);
   return (
-    <figure className="receipt-art" role="img" aria-label={t.welcome.artLabel}>
-      <div className="receipt-paper receipt-paper--art" aria-hidden="true">
-        <p className="receipt-mono receipt-center">* * * * * * * *</p>
-        <ul className="receipt-mono space-y-1.5">
-          {rows.map((r, i) => (
-            <li key={i} className={r.don ? "receipt-row marker marker--anim" : "receipt-row receipt-dim"} style={{ ["--i" as string]: i }}>
-              <span>{r.label}</span>
-              <span>{r.amount}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="receipt-mono receipt-center receipt-dim">- - - - - - - - - - - -</p>
+    <figure className="hero-object" role="img" aria-label={t.welcome.artLabel}>
+      <div ref={tilt} className="hero-object__tilt">
+        <div className="stamp stamp--paper hero-stamp">
+          <div className="stamp__field hero-stamp__field">
+            <span className="hero-stamp__issue">{w.stamp.issue}</span>
+            <p className="hero-stamp__line" dir="ltr">
+              <span>1 DON VOLONTAI</span>
+              <span>1.000</span>
+            </p>
+            <span className="hero-stamp__value" dir="ltr">
+              1<small>DT</small>
+            </span>
+            <StampIcon name="heart" className="hero-stamp__heart" />
+            <span className="hero-stamp__merci">{w.stamp.merci}</span>
+          </div>
+        </div>
       </div>
-      <span className="heart-stamp" aria-hidden="true">
-        <HeartIcon />
-      </span>
-      <figcaption className="demo-chip mt-3">{t.welcome.artDemo}</figcaption>
+      <Postmark text={w.hero.ring} spin size={136} className="hero-object__ring" />
+      <figcaption className="sr-only">{t.welcome.artDemo}</figcaption>
     </figure>
   );
 }
 
-export function HeartIcon({ className = "" }: { className?: string }) {
+/** The donor's commemorative stamp, postmarked with today's date. */
+export function ThankYouStamp({ amount, date }: { amount: number; date: string }) {
+  const { lang } = useLang();
+  const w = useWorld();
   return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" focusable="false">
-      <path
-        fill="currentColor"
-        d="M12 21s-7.5-4.6-9.6-9.3C.9 8.3 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4h2c.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.8 4.3 7.2C19.5 16.4 12 21 12 21z"
-      />
-    </svg>
+    <figure className="merci-stamp" role="img" aria-label={w.stamp.alt(formatDT(amount, lang))}>
+      <div className="merci-stamp__drop">
+        <div className="stamp stamp--paper merci-stamp__frame">
+          <div className="stamp__field merci-stamp__field">
+            <span className="merci-stamp__issue">{w.stamp.issue}</span>
+            <span className="merci-stamp__value" dir="ltr">
+              {formatDT(amount, lang)}
+            </span>
+            <span className="merci-stamp__heart">
+              <StampIcon name="heart" />
+              <span className="merci-burst" aria-hidden="true">
+                {Array.from({ length: 10 }, (_, i) => (
+                  <span key={i} style={{ ["--a" as string]: `${i * 36}deg`, ["--d" as string]: `${(i % 3) * 18}ms` }} />
+                ))}
+              </span>
+            </span>
+            <span className="merci-stamp__merci">{w.stamp.merci}</span>
+            <span className="merci-stamp__proto">{w.stamp.proto}</span>
+          </div>
+        </div>
+      </div>
+      <div className="merci-stamp__mark">
+        <Postmark text={w.stamp.postmark(date)} wavy size={150} center={<span className="merci-stamp__date" dir="ltr">{date}</span>} />
+      </div>
+    </figure>
   );
 }
 
@@ -55,8 +72,16 @@ export function StepDots({ current }: { current: 0 | 1 | 2 }) {
   return (
     <ol className="step-dots" aria-label={t.welcome.stepsLabel}>
       {t.welcome.steps.map((label, i) => (
-        <li key={label} className={i <= current ? "is-on" : ""} aria-current={i === current ? "step" : undefined}>
-          <span className="step-dots__num" aria-hidden="true">{i + 1}</span>
+        <li key={label} className={i < current ? "is-done" : i === current ? "is-current" : ""} aria-current={i === current ? "step" : undefined}>
+          <span className="step-dots__num" aria-hidden="true">
+            {i < current ? (
+              <svg viewBox="0 0 24 24" className="size-3.5">
+                <path fill="currentColor" d="m9.5 16.6-4.1-4.1L4 13.9l5.5 5.5L20 8.9l-1.4-1.4z" />
+              </svg>
+            ) : (
+              i + 1
+            )}
+          </span>
           <span className="step-dots__label">{label}</span>
         </li>
       ))}
@@ -98,13 +123,13 @@ export function AmountEditor({
 
   return (
     <form onSubmit={submit} className="amount-editor" noValidate>
-      <label htmlFor="amount-input" className="block font-display text-lg font-bold text-ink">
+      <label htmlFor="amount-input" className="amount-editor__label">
         {t.edit.label}
       </label>
-      <p id="amount-hint" className="mt-1 font-ui text-sm text-ink/70">
+      <p id="amount-hint" className="amount-editor__hint">
         {t.edit.hint}
       </p>
-      <div className="mt-3 flex items-center gap-2">
+      <div className="amount-editor__row">
         <input
           id="amount-input"
           className="amount-input"
@@ -120,23 +145,42 @@ export function AmountEditor({
           aria-invalid={error ? true : undefined}
           autoFocus
         />
-        <span className="font-ui text-lg font-bold text-ink" aria-hidden="true">
+        <span className="amount-editor__unit" aria-hidden="true">
           {lang === "ar" ? "د.ت" : "DT"}
         </span>
       </div>
       {error && (
-        <p id="amount-error" role="alert" className="mt-2 font-ui text-sm font-semibold text-sos-rose">
+        <p id="amount-error" role="alert" className="field-error">
           {error}
         </p>
       )}
-      <div className="mt-5 flex flex-wrap items-center gap-3">
-        <button type="submit" className="btn-primary">
+      <div className="action-row">
+        <button type="submit" className="pill pill--primary">
           {t.edit.save}
         </button>
-        <button type="button" className="btn-link" onClick={onCancel}>
+        <button type="button" className="text-link" onClick={onCancel}>
           {t.edit.cancel}
         </button>
       </div>
     </form>
+  );
+}
+
+export function CameraIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="icon-24" aria-hidden="true" focusable="false">
+      <path
+        fill="currentColor"
+        d="M9 3.5 7.6 5.5H5A2.5 2.5 0 0 0 2.5 8v10A2.5 2.5 0 0 0 5 20.5h14a2.5 2.5 0 0 0 2.5-2.5V8A2.5 2.5 0 0 0 19 5.5h-2.6L15 3.5H9Zm3 5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9Zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5Z"
+      />
+    </svg>
+  );
+}
+
+export function ShieldIcon() {
+  return (
+    <svg viewBox="0 0 24 24" className="icon-16" aria-hidden="true" focusable="false">
+      <path fill="currentColor" d="M12 2 4 5v6c0 5 3.4 9.4 8 11 4.6-1.6 8-6 8-11V5l-8-3Zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.6-4.6 1.4 1.4-6 6Z" />
+    </svg>
   );
 }

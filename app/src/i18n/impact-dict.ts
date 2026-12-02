@@ -30,14 +30,14 @@ const fr = {
   alloc: {
     labels: {
       meals: "Repas pour des familles",
-      transport: "Transport scolaire",
+      supplies: "Fournitures scolaires",
       furniture: "Mobilier scolaire",
       classroom: "Une nouvelle salle de classe",
       bus: "Un nouveau bus scolaire",
     } satisfies Record<AllocationKey, string>,
     count: {
       meals: (n: number) => `${n} familles nourries pendant un mois`,
-      transport: (n: number) => `${n} enfants transportés à l'école pendant un mois`,
+      supplies: (n: number) => `${n} trousses de rentrée`,
       furniture: (n: number) => `${n} pupitres et chaises`,
       classroom: (n: number) => `${n} salles de classe`,
       bus: (n: number) => `${n} bus`,
@@ -45,7 +45,7 @@ const fr = {
     fund: (pct: string, what: string) => `${pct} % ${what} financés`,
     fundWhat: {
       meals: "des repas",
-      transport: "du transport",
+      supplies: "des fournitures",
       furniture: "du mobilier",
       classroom: "de la salle de classe",
       bus: "du bus",
@@ -141,14 +141,14 @@ const ar: ImpactDict = {
   alloc: {
     labels: {
       meals: "وجبات للعائلات",
-      transport: "النقل المدرسي",
+      supplies: "أدوات مدرسية",
       furniture: "أثاث مدرسي",
       classroom: "قاعة دراسة جديدة",
       bus: "حافلة مدرسية جديدة",
     },
     count: {
       meals: (n: number) => `${n} عائلة أُطعمت لمدة شهر`,
-      transport: (n: number) => `${n} طفلًا نُقلوا إلى المدرسة لمدة شهر`,
+      supplies: (n: number) => `${n} محفظة أدوات مدرسية`,
       furniture: (n: number) => `${n} طاولة وكرسي`,
       classroom: (n: number) => `${n} قاعات دراسة`,
       bus: (n: number) => `${n} حافلة`,
@@ -156,7 +156,7 @@ const ar: ImpactDict = {
     fund: (pct: string, what: string) => `تمّ تمويل ${pct}٪ ${what}`,
     fundWhat: {
       meals: "من الوجبات",
-      transport: "من النقل",
+      supplies: "من الأدوات",
       furniture: "من الأثاث",
       classroom: "من قاعة الدراسة",
       bus: "من الحافلة",

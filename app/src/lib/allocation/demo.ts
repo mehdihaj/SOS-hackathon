@@ -9,17 +9,26 @@
 
 import type { Allocation, AllocationKey, DonationTrace } from "./types";
 
-const DEMO_SPLIT: { key: AllocationKey; pct: number; unitMillimes: number; mode: Allocation["mode"] }[] = [
-  // One family fed for a month (demo cost: 150 DT).
-  { key: "meals", pct: 30, unitMillimes: 150_000, mode: "count" },
-  // One child's school transport for a month (demo cost: 60 DT).
-  { key: "transport", pct: 25, unitMillimes: 60_000, mode: "count" },
-  // One desk + chair set (demo cost: 250 DT).
-  { key: "furniture", pct: 15, unitMillimes: 250_000, mode: "count" },
-  // Fund for building one new classroom (demo cost: 80 000 DT).
-  { key: "classroom", pct: 15, unitMillimes: 80_000_000, mode: "fund" },
-  // Fund for one school bus (demo cost: 120 000 DT).
-  { key: "bus", pct: 15, unitMillimes: 120_000_000, mode: "fund" },
+// ONE source for every demo cost on the site (the gauge milestones reuse it).
+export const DEMO_UNIT_COST = {
+  /** One family fed for a month. */
+  meals: 150_000,
+  /** One pupil's school supplies kit for the year. */
+  supplies: 40_000,
+  /** One desk + chair set. */
+  furniture: 250_000,
+  /** One school bus. */
+  bus: 120_000_000,
+  /** Building one new classroom. */
+  classroom: 80_000_000,
+} as const satisfies Record<AllocationKey, number>;
+
+const DEMO_SPLIT: { key: AllocationKey; pct: number; mode: Allocation["mode"] }[] = [
+  { key: "meals", pct: 30, mode: "count" },
+  { key: "supplies", pct: 20, mode: "count" },
+  { key: "furniture", pct: 15, mode: "count" },
+  { key: "bus", pct: 20, mode: "fund" },
+  { key: "classroom", pct: 15, mode: "fund" },
 ];
 
 function isoDate(d: Date) {
@@ -61,7 +70,7 @@ export function demoTrace(now: Date = new Date()): DonationTrace {
         ? totalMillimes - assigned
         : Math.floor((totalMillimes * s.pct) / 100);
     assigned += amount;
-    return { ...s, amountMillimes: amount };
+    return { ...s, unitMillimes: DEMO_UNIT_COST[s.key], amountMillimes: amount };
   });
 
   return {
@@ -73,11 +82,13 @@ export function demoTrace(now: Date = new Date()): DonationTrace {
       to: isoDate(addDays(monday, 6)),
     },
     allocations,
+    // Only the first step has really happened; later ones are planned (demo),
+    // never shown as done with a future date.
     steps: [
       { key: "received", status: "done", date: isoDate(now) },
-      { key: "transferred", status: "done", date: isoDate(addDays(now, 3)) },
-      { key: "pooled", status: "done", date: isoDate(addDays(now, 4)) },
-      { key: "allocated", status: "done", date: isoDate(addDays(now, 9)) },
+      { key: "transferred", status: "planned", date: isoDate(addDays(now, 3)) },
+      { key: "pooled", status: "planned", date: isoDate(addDays(now, 4)) },
+      { key: "allocated", status: "planned", date: isoDate(addDays(now, 9)) },
       { key: "spent", status: "pending", date: null },
     ],
   };
